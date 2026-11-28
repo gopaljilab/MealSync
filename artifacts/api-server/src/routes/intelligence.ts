@@ -7,8 +7,12 @@ import {
   feedbackTable,
 } from "@workspace/db";
 import { eq, and, gte, desc, count, sum } from "drizzle-orm";
+import { requireAuth, requireRole } from "../middlewares/auth";
 
 const router = Router();
+const requireOwner = requireRole("owner");
+const requireResident = requireRole("resident");
+const requireNgoOrOwner = requireRole(["ngo", "owner"]);
 
 function getTodayStart() {
   const d = new Date();
@@ -36,7 +40,8 @@ const INGREDIENTS: Record<string, Record<string, number>> = {
   chole: { chole: 0.06, rice: 0.1, oil: 0.01, onions: 0.04 },
 };
 
-function inferIngredients(menu: string): Record<string, number> {
+function inferIngredients(menu: string | null | undefined): Record<string, number> {
+  if (!menu) return INGREDIENTS.default;
   const lower = menu.toLowerCase();
   if (lower.includes("paneer") || lower.includes("butter masala"))
     return { ...INGREDIENTS.default, ...INGREDIENTS.paneer };
@@ -47,15 +52,13 @@ function inferIngredients(menu: string): Record<string, number> {
   return INGREDIENTS.default;
 }
 
-router.get("/intelligence/raw-materials", async (req, res) => {
-  if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
-
+router.get("/intelligence/raw-materials", requireOwner, async (req, res) => {
   const todayStart = getTodayStart();
   const meals = await db
     .select()
     .from(mealsTable)
     .where(
-      and(eq(mealsTable.ownerId, req.session.userId), gte(mealsTable.date, todayStart)),
+      and(eq(mealsTable.ownerId, req.session.userId!), gte(mealsTable.date, todayStart)),
     );
 
   const totals: Record<string, number> = {};
@@ -76,16 +79,14 @@ router.get("/intelligence/raw-materials", async (req, res) => {
   return res.json({ items, basedOnMeals: meals.length });
 });
 
-router.get("/intelligence/waste-cost", async (req, res) => {
-  if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
-
+router.get("/intelligence/waste-cost", requireOwner, async (req, res) => {
   const costPerMeal = 45;
   const weekStart = getWeekStart();
   const meals = await db
     .select()
     .from(mealsTable)
     .where(
-      and(eq(mealsTable.ownerId, req.session.userId), gte(mealsTable.date, weekStart)),
+      and(eq(mealsTable.ownerId, req.session.userId!), gte(mealsTable.date, weekStart)),
     );
 
   const totalLeftover = meals.reduce((s, m) => s + (m.leftoverMeals ?? 0), 0);
@@ -113,10 +114,8 @@ router.get("/intelligence/waste-cost", async (req, res) => {
   });
 });
 
-router.get("/intelligence/suggestions", async (req, res) => {
-  if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
-
-  const ownerId = req.session.userId;
+router.get("/intelligence/suggestions", requireOwner, async (req, res) => {
+  const ownerId = req.session.userId!;
   const weekStart = getWeekStart();
   const meals = await db
     .select()
@@ -203,10 +202,8 @@ router.get("/intelligence/suggestions", async (req, res) => {
   return res.json({ suggestions, weatherNote, weekend, rainy: false });
 });
 
-router.get("/intelligence/resident-impact", async (req, res) => {
-  if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
-
-  const userId = req.session.userId;
+router.get("/intelligence/resident-impact", requireResident, async (req, res) => {
+  const userId = req.session.userId!;
   const weekStart = getWeekStart();
 
   const confirmations = await db
@@ -234,10 +231,17 @@ router.get("/intelligence/resident-impact", async (req, res) => {
   });
 });
 
-router.get("/intelligence/ngo-impact", async (req, res) => {
+router.get("/intelligence/ngo-impact", requireNgoOrOwner, async (req, res) => {
   const weekStart = getWeekStart();
+  const userRole = req.session.role;
+  const userId = req.session.userId!;
 
-  const allRequests = await db.select().from(ngoRequestsTable);
+  let allRequests = await db.select().from(ngoRequestsTable);
+  if (userRole === "ngo") {
+    // Isolated impact metrics: only pickups assigned to or claimed by this NGO plus active pending pool
+    allRequests = allRequests.filter((r) => r.ngoId === userId || r.status === "pending");
+  }
+
   const weekRequests = allRequests.filter(
     (r) => new Date(r.createdAt) >= weekStart,
   );
@@ -270,34 +274,7 @@ router.get("/intelligence/ngo-impact", async (req, res) => {
   });
 });
 
-router.post("/ngo/requests/:id/complete", async (req, res) => {
-  if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
-  const id = parseInt(req.params.id);
-
-  const [updated] = await db
-    .update(ngoRequestsTable)
-    .set({ status: "completed" })
-    .where(eq(ngoRequestsTable.id, id))
-    .returning();
-
-  if (!updated) return res.status(404).json({ error: "Request not found" });
-
-  return res.json({
-    id: updated.id,
-    pgName: updated.pgName,
-    pgLocation: updated.pgLocation,
-    availableMeals: updated.availableMeals,
-    pickupTime: updated.pickupTime,
-    status: updated.status,
-    createdAt:
-      updated.createdAt instanceof Date
-        ? updated.createdAt.toISOString()
-        : updated.createdAt,
-    mealMenu: updated.mealMenu ?? undefined,
-  });
-});
-
-router.get("/intelligence/global-impact", async (_req, res) => {
+router.get("/intelligence/global-impact", requireAuth, async (_req, res) => {
   const allMeals = await db.select().from(mealsTable);
   const allNgoReqs = await db.select().from(ngoRequestsTable);
   const allConfirmations = await db.select().from(mealConfirmationsTable);

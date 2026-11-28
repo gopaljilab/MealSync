@@ -2,8 +2,10 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { weeklySchedulesTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
+import { requireRole } from "../middlewares/auth";
 
 const router = Router();
+const requireResident = requireRole("resident");
 
 const WEEKDAYS = [
   "monday",
@@ -15,12 +17,12 @@ const WEEKDAYS = [
   "sunday",
 ] as const;
 
-router.get("/schedules/mine", async (req, res) => {
-  if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
+router.get("/schedules/mine", requireResident, async (req, res) => {
+  const residentId = req.session.userId!;
   const rows = await db
     .select()
     .from(weeklySchedulesTable)
-    .where(eq(weeklySchedulesTable.residentId, req.session.userId));
+    .where(eq(weeklySchedulesTable.residentId, residentId));
 
   const schedule: Record<string, { lunch: boolean; dinner: boolean }> = {};
   for (const day of WEEKDAYS) {
@@ -30,8 +32,8 @@ router.get("/schedules/mine", async (req, res) => {
   return res.json(schedule);
 });
 
-router.post("/schedules/mine", async (req, res) => {
-  if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
+router.post("/schedules/mine", requireResident, async (req, res) => {
+  const residentId = req.session.userId!;
   const { schedule } = req.body as {
     schedule: Record<string, { lunch: boolean; dinner: boolean }>;
   };
@@ -45,7 +47,7 @@ router.post("/schedules/mine", async (req, res) => {
       .from(weeklySchedulesTable)
       .where(
         and(
-          eq(weeklySchedulesTable.residentId, req.session.userId),
+          eq(weeklySchedulesTable.residentId, residentId),
           eq(weeklySchedulesTable.weekday, day),
         ),
       )
@@ -59,7 +61,7 @@ router.post("/schedules/mine", async (req, res) => {
     } else {
       await db
         .insert(weeklySchedulesTable)
-        .values({ residentId: req.session.userId, weekday: day, lunch, dinner });
+        .values({ residentId, weekday: day, lunch, dinner });
     }
   }
   return res.json({ message: "Schedule saved" });

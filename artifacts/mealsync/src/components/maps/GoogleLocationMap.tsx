@@ -1,58 +1,39 @@
-import { useEffect, useRef, useState } from "react";
-import { Crosshair, LocateFixed, MapPin, Search } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  APILoadingStatus,
+  APIProvider,
+  AdvancedMarker,
+  InfoWindow,
+  Map as GoogleMap,
+  Pin,
+  useAdvancedMarkerRef,
+  useApiLoadingStatus,
+  useMap,
+  useMapsLibrary,
+} from "@vis.gl/react-google-maps";
+import { Crosshair, LocateFixed, MapPin, Navigation, Search, X } from "lucide-react";
 import { GlowButton } from "@/components/ui/premium";
 
-const DEFAULT_CENTER: any = { lat: 20.5937, lng: 78.9629 };
-const GOOGLE_MAPS_SCRIPT_ID = "google-maps-javascript-api";
+const DEFAULT_CENTER: google.maps.LatLngLiteral = { lat: 20.5937, lng: 78.9629 };
+const ATTRIBUTION_ID = "gmp_git_agentskills_v1";
+const MAP_ID = "DEMO_MAP_ID";
 
-let googleMapsScriptPromise: Promise<any> | null = null;
+type PickupRequestItem = {
+  id: number;
+  pgLocation: string;
+  pgName: string;
+};
 
-function loadGoogleMaps(apiKey: string) {
-  if (window.google?.maps?.places) {
-    return Promise.resolve(window.google.maps);
-  }
+type SelectedPlaceState = {
+  position: google.maps.LatLngLiteral;
+  name: string;
+  address?: string;
+};
 
-  if (googleMapsScriptPromise) {
-    return googleMapsScriptPromise;
-  }
-
-  googleMapsScriptPromise = new Promise((resolve, reject) => {
-    const existing = document.getElementById(GOOGLE_MAPS_SCRIPT_ID) as HTMLScriptElement | null;
-
-    (window as any).gm_authFailure = () => {
-      reject(new Error("Google Maps authentication failed. Check the API key, referrer restrictions, billing, and enabled APIs."));
-    };
-
-    if (existing) {
-      existing.addEventListener("load", () => {
-        if (window.google?.maps?.places) resolve(window.google.maps);
-        else reject(new Error("Google Maps loaded without the Places library."));
-      });
-      existing.addEventListener("error", () => reject(new Error("Google Maps failed to load.")));
-      return;
-    }
-
-    const script = document.createElement("script");
-    const params = new URLSearchParams({
-      key: apiKey,
-      libraries: "places",
-      v: "weekly",
-    });
-
-    script.id = GOOGLE_MAPS_SCRIPT_ID;
-    script.src = `https://maps.googleapis.com/maps/api/js?${params.toString()}`;
-    script.async = true;
-    script.defer = true;
-    script.onload = () => {
-      if (window.google?.maps?.places) resolve(window.google.maps);
-      else reject(new Error("Google Maps loaded without the Places library."));
-    };
-    script.onerror = () => reject(new Error("Google Maps failed to load. Check your network and API configuration."));
-    document.head.appendChild(script);
-  });
-
-  return googleMapsScriptPromise;
-}
+type RouteSummary = {
+  distanceMeters: number;
+  durationMillis: number;
+};
 
 function getLocationErrorMessage(error: GeolocationPositionError) {
   if (error.code === error.PERMISSION_DENIED) {
@@ -66,129 +47,76 @@ function getLocationErrorMessage(error: GeolocationPositionError) {
   return "Location lookup timed out. Search still works.";
 }
 
-export function GoogleLocationMap({
-  pickupRequests = [],
+function formatDistance(distanceMeters: number): string {
+  if (distanceMeters < 1000) return `${Math.round(distanceMeters)} m`;
+  return `${(distanceMeters / 1000).toFixed(1)} km`;
+}
+
+function formatDuration(durationMillis: number): string {
+  const totalMinutes = Math.max(1, Math.round(durationMillis / 60000));
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
+
+function GoogleLocationMapContent({
+  pickupRequests,
   onRouteOptimized,
+  authFailed,
+  loadError,
 }: {
-  pickupRequests?: { id: number; pgLocation: string; pgName: string }[];
+  pickupRequests: PickupRequestItem[];
   onRouteOptimized?: (orderedIds: number[]) => void;
+  authFailed: boolean;
+  loadError: string;
 }) {
-  const mapRef = useRef<HTMLDivElement | null>(null);
-  const searchRef = useRef<HTMLInputElement | null>(null);
-  const mapInstanceRef = useRef<any | null>(null);
-  const directionsRendererRef = useRef<any | null>(null);
-  const userMarkerRef = useRef<any | null>(null);
-  const selectedMarkerRef = useRef<any | null>(null);
-  
-  const [currentLocation, setCurrentLocation] = useState<any | null>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
-  const [error, setError] = useState("");
+  const map = useMap();
+  const loadingStatus = useApiLoadingStatus();
+  const placesLib = useMapsLibrary("places");
+  const routesLib = useMapsLibrary("routes");
+
+  const [userMarkerRef, userMarker] = useAdvancedMarkerRef();
+  const [selectedMarkerRef, selectedMarker] = useAdvancedMarkerRef();
+  const [activeInfoWindow, setActiveInfoWindow] = useState<"user" | "selected" | null>(null);
+
+  const [currentLocation, setCurrentLocation] = useState<google.maps.LatLngLiteral | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceState | null>(null);
   const [locationMessage, setLocationMessage] = useState("Requesting your current location...");
-  const [selectedPlace, setSelectedPlace] = useState("");
+  const [error, setError] = useState("");
   const [isLocating, setIsLocating] = useState(false);
 
-  // @ts-ignore
-  const apiKey = typeof __GOOGLE_MAPS_API_KEY__ !== 'undefined' ? __GOOGLE_MAPS_API_KEY__ : "";
+  // Places Autocomplete (New) state
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<google.maps.places.AutocompleteSuggestion[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const searchSeqRef = useRef(0);
+  const skipNextFetchRef = useRef(false);
+  const listboxId = useId();
 
-  useEffect(() => {
-    let cancelled = false;
-    let autocompleteListener: { remove(): void } | null = null;
+  // Route state
+  const [routeSummary, setRouteSummary] = useState<RouteSummary | null>(null);
+  const onRouteOptimizedRef = useRef(onRouteOptimized);
+  onRouteOptimizedRef.current = onRouteOptimized;
 
-    async function initialiseMap() {
-      if (!mapRef.current) return;
+  const isMapReady = loadingStatus === APILoadingStatus.LOADED && !!map && !authFailed && !loadError;
 
-      if (!apiKey) {
-        setStatus("error");
-        setError("Google Maps is not configured. Set GOOGLE_MAPS_API_KEY in the environment and restart the app.");
-        setLocationMessage("");
-        return;
-      }
+  const effectiveError = authFailed
+    ? "Google Maps authentication failed. Check GOOGLE_MAPS_API_KEY, HTTP referrer restrictions, billing, and enabled APIs (Maps JavaScript API, Places API (New), Routes API)."
+    : loadError
+      ? loadError
+      : loadingStatus === APILoadingStatus.AUTH_FAILURE
+        ? "Google Maps authentication failed. Check GOOGLE_MAPS_API_KEY, referrer restrictions, billing, and enabled APIs."
+        : loadingStatus === APILoadingStatus.FAILED
+          ? "Google Maps failed to load. Check your network and API configuration."
+          : "";
 
-      setStatus("loading");
-      setError("");
-
-      try {
-        const maps = await loadGoogleMaps(apiKey);
-        if (cancelled || !mapRef.current) return;
-
-        const map = new maps.Map(mapRef.current, {
-          center: DEFAULT_CENTER,
-          zoom: 5,
-          clickableIcons: true,
-          fullscreenControl: true,
-          mapTypeControl: false,
-          streetViewControl: false,
-        });
-
-        const directionsRenderer = new maps.DirectionsRenderer({
-          map,
-          suppressMarkers: false,
-        });
-
-        mapInstanceRef.current = map;
-        directionsRendererRef.current = directionsRenderer;
-        setStatus("ready");
-
-        if (searchRef.current) {
-          const autocomplete = new maps.places.Autocomplete(searchRef.current, {
-            fields: ["formatted_address", "geometry", "name"],
-            types: ["geocode", "establishment"],
-          });
-
-          autocompleteListener = autocomplete.addListener("place_changed", () => {
-            const place = autocomplete.getPlace();
-            const location = place.geometry?.location;
-
-            if (!location) {
-              setError("We could not find that place on the map. Try a more specific search.");
-              return;
-            }
-
-            const position = { lat: location.lat(), lng: location.lng() };
-            setError("");
-            setSelectedPlace(place.name || place.formatted_address || "Selected place");
-
-            if (place.geometry?.viewport) {
-              map.fitBounds(place.geometry.viewport);
-            } else {
-              map.setCenter(position);
-              map.setZoom(15);
-            }
-
-            if (!selectedMarkerRef.current) {
-              selectedMarkerRef.current = new maps.Marker({
-                map,
-                position,
-                title: place.name || "Selected place",
-              });
-            } else {
-              selectedMarkerRef.current.setPosition(position);
-            }
-          });
-        }
-      } catch (err) {
-        if (cancelled) return;
-        setStatus("error");
-        setError(err instanceof Error ? err.message : "Google Maps could not be initialized.");
-        setLocationMessage("");
-      }
-    }
-
-    initialiseMap();
-
-    return () => {
-      cancelled = true;
-      autocompleteListener?.remove();
-      userMarkerRef.current?.setMap(null);
-      selectedMarkerRef.current?.setMap(null);
-    };
-  }, [apiKey]);
-
-  const requestLocation = () => {
-    const maps = window.google?.maps;
-    const map = mapInstanceRef.current;
-
-    if (!maps || !map) return;
+  const requestLocation = useCallback(() => {
+    if (!map) return;
 
     if (!navigator.geolocation) {
       setLocationMessage("Geolocation is not supported by this browser. Search still works.");
@@ -208,18 +136,8 @@ export function GoogleLocationMap({
         setCurrentLocation(current);
         setLocationMessage("Current location pinned.");
         setIsLocating(false);
-        map.setCenter(current);
+        map.panTo(current);
         map.setZoom(15);
-
-        if (!userMarkerRef.current) {
-          userMarkerRef.current = new maps.Marker({
-            map,
-            position: current,
-            title: "Your current location",
-          });
-        } else {
-          userMarkerRef.current.setPosition(current);
-        }
       },
       (geoError) => {
         setLocationMessage(getLocationErrorMessage(geoError));
@@ -231,70 +149,304 @@ export function GoogleLocationMap({
         timeout: 12000,
       },
     );
-  };
+  }, [map]);
 
+  // Request user location once the map is loaded
+  const hasRequestedInitialLocationRef = useRef(false);
   useEffect(() => {
-    if (status === "ready") {
+    if (isMapReady && !hasRequestedInitialLocationRef.current) {
+      hasRequestedInitialLocationRef.current = true;
       requestLocation();
     }
-  }, [status]);
+  }, [isMapReady, requestLocation]);
 
   const centerOnCurrentLocation = () => {
-    if (currentLocation && mapInstanceRef.current) {
-      mapInstanceRef.current.setCenter(currentLocation);
-      mapInstanceRef.current.setZoom(15);
+    if (currentLocation && map) {
+      map.panTo(currentLocation);
+      map.setZoom(15);
+      setActiveInfoWindow("user");
       return;
     }
     requestLocation();
   };
 
-  // Route Optimization Effect
+  // Close autocomplete dropdown on outside click
   useEffect(() => {
-    if (status !== "ready" || !window.google?.maps || !currentLocation || !directionsRendererRef.current) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+        setHighlightedIndex(-1);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, []);
 
-    if (pickupRequests.length === 0) {
-      directionsRendererRef.current.setDirections({ routes: [] });
+  // Fetch Places API (New) Autocomplete suggestions with session token
+  useEffect(() => {
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
       return;
     }
 
-    const maps = window.google.maps as any;
-    const directionsService = new maps.DirectionsService();
-    const origin = currentLocation;
-    const waypoints = pickupRequests.slice(0, -1).map(req => ({
-      location: req.pgLocation,
-      stopover: true,
-    }));
-    const destination = pickupRequests[pickupRequests.length - 1].pgLocation;
+    const trimmed = query.trim();
+    if (!trimmed || !placesLib || !isMapReady) {
+      setSuggestions([]);
+      setIsSearching(false);
+      setHighlightedIndex(-1);
+      return;
+    }
 
-    directionsService.route(
-      {
-        origin,
-        destination,
-        waypoints,
-        optimizeWaypoints: true,
-        travelMode: maps.TravelMode.DRIVING,
-      },
-      (result: any, routeStatus: string) => {
-        if (routeStatus === maps.DirectionsStatus.OK && result) {
-          directionsRendererRef.current.setDirections(result);
-          
-          if (onRouteOptimized && result.routes && result.routes[0]) {
-            const order = result.routes[0].waypoint_order; 
-            const optimizedIds: number[] = [];
-            
-            order.forEach((idx: number) => {
-              optimizedIds.push(pickupRequests[idx].id);
-            });
-            optimizedIds.push(pickupRequests[pickupRequests.length - 1].id);
-            
-            onRouteOptimized(optimizedIds);
-          }
-        } else {
-          console.error("Directions request failed due to " + routeStatus);
+    const seq = ++searchSeqRef.current;
+    const timer = window.setTimeout(async () => {
+      try {
+        setIsSearching(true);
+        if (!sessionTokenRef.current) {
+          sessionTokenRef.current = new placesLib.AutocompleteSessionToken();
+        }
+
+        const request: google.maps.places.AutocompleteRequest = {
+          input: trimmed,
+          sessionToken: sessionTokenRef.current,
+          language: "en",
+          region: "in",
+          internalUsageAttributionIds: [ATTRIBUTION_ID],
+          ...(currentLocation
+            ? {
+                locationBias: {
+                  center: currentLocation,
+                  radius: 10000,
+                },
+              }
+            : {}),
+        };
+
+        const { suggestions: nextSuggestions } =
+          await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
+
+        if (seq !== searchSeqRef.current) return;
+        setSuggestions(nextSuggestions.filter((s) => !!s.placePrediction));
+        setIsDropdownOpen(true);
+        setHighlightedIndex(-1);
+        setError("");
+      } catch (err) {
+        if (seq !== searchSeqRef.current) return;
+        setSuggestions([]);
+        setError(
+          err instanceof Error
+            ? `Place search unavailable: ${err.message}`
+            : "Place search failed. Check that Places API (New) is enabled.",
+        );
+      } finally {
+        if (seq === searchSeqRef.current) {
+          setIsSearching(false);
         }
       }
-    );
-  }, [status, currentLocation, pickupRequests]); // Omit onRouteOptimized to prevent infinite loops if it's not memoized
+    }, 220);
+
+    return () => window.clearTimeout(timer);
+  }, [query, placesLib, isMapReady, currentLocation]);
+
+  const handleSelectSuggestion = useCallback(
+    async (suggestion: google.maps.places.AutocompleteSuggestion) => {
+      if (!suggestion.placePrediction || !map) return;
+
+      try {
+        setIsSearching(true);
+        setIsDropdownOpen(false);
+        setHighlightedIndex(-1);
+
+        const place = suggestion.placePrediction.toPlace();
+        await place.fetchFields({
+          fields: ["displayName", "formattedAddress", "location", "viewport"],
+        });
+
+        // Reset session token immediately after fetchFields consumes the session
+        sessionTokenRef.current = null;
+
+        if (!place.location) {
+          setError("We could not find coordinates for that place. Try a more specific search.");
+          return;
+        }
+
+        const position: google.maps.LatLngLiteral = {
+          lat: place.location.lat(),
+          lng: place.location.lng(),
+        };
+        const label =
+          place.displayName ||
+          place.formattedAddress ||
+          suggestion.placePrediction.text.text ||
+          "Selected place";
+
+        skipNextFetchRef.current = true;
+        setQuery(label);
+        setSuggestions([]);
+        setError("");
+        setSelectedPlace({
+          position,
+          name: label,
+          address: place.formattedAddress ?? undefined,
+        });
+        setActiveInfoWindow("selected");
+
+        if (place.viewport) {
+          map.fitBounds(place.viewport);
+        } else {
+          map.panTo(position);
+          map.setZoom(15);
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? `Could not load place details: ${err.message}`
+            : "Could not load selected place details.",
+        );
+      } finally {
+        setIsSearching(false);
+      }
+    },
+    [map],
+  );
+
+  // Route optimization via modern Routes API (Route.computeRoutes)
+  useEffect(() => {
+    if (!isMapReady || !map || !routesLib || !currentLocation) {
+      setRouteSummary(null);
+      return;
+    }
+
+    if (pickupRequests.length === 0) {
+      setRouteSummary(null);
+      return;
+    }
+
+    let cancelled = false;
+    let activePolylines: google.maps.Polyline[] = [];
+    let activeMarkers: google.maps.marker.AdvancedMarkerElement[] = [];
+
+    async function computeAndRenderRoute() {
+      if (!map || !routesLib || !currentLocation) return;
+
+      const hasIntermediates = pickupRequests.length > 1;
+      const intermediates: google.maps.routes.Waypoint[] = hasIntermediates
+        ? pickupRequests.slice(0, -1).map((req) => ({ location: req.pgLocation }))
+        : [];
+      const destination = pickupRequests[pickupRequests.length - 1].pgLocation;
+
+      const request: google.maps.routes.ComputeRoutesRequest = {
+        origin: currentLocation,
+        destination,
+        travelMode: routesLib.TravelMode.DRIVING,
+        ...(hasIntermediates
+          ? {
+              intermediates,
+              optimizeWaypointOrder: true,
+              fields: [
+                "path",
+                "legs",
+                "viewport",
+                "distanceMeters",
+                "durationMillis",
+                "optimizedIntermediateWaypointIndices",
+              ],
+            }
+          : {
+              fields: ["path", "legs", "viewport", "distanceMeters", "durationMillis"],
+            }),
+        internalUsageAttributionIds: [ATTRIBUTION_ID],
+      };
+
+      try {
+        const { routes } = await routesLib.Route.computeRoutes(request);
+        if (cancelled || !routes || routes.length === 0) return;
+
+        const primaryRoute = routes[0];
+
+        // Render route polylines via modern Route.createPolylines()
+        activePolylines = primaryRoute.createPolylines();
+        activePolylines.forEach((polyline) => {
+          polyline.setOptions({
+            strokeColor: "#10b981",
+            strokeWeight: 5,
+            strokeOpacity: 0.9,
+          });
+          polyline.setMap(map);
+        });
+
+        // Render labeled waypoint markers via modern Route.createWaypointAdvancedMarkers()
+        const waypointMarkers = await primaryRoute.createWaypointAdvancedMarkers();
+        if (cancelled) {
+          waypointMarkers.forEach((m) => {
+            m.map = null;
+          });
+          return;
+        }
+        activeMarkers = waypointMarkers;
+        activeMarkers.forEach((marker) => {
+          marker.map = map;
+        });
+
+        if (primaryRoute.viewport) {
+          map.fitBounds(primaryRoute.viewport);
+        }
+
+        if (
+          typeof primaryRoute.distanceMeters === "number" &&
+          typeof primaryRoute.durationMillis === "number"
+        ) {
+          setRouteSummary({
+            distanceMeters: primaryRoute.distanceMeters,
+            durationMillis: primaryRoute.durationMillis,
+          });
+        }
+
+        if (onRouteOptimizedRef.current) {
+          if (pickupRequests.length === 1) {
+            onRouteOptimizedRef.current([pickupRequests[0].id]);
+          } else if (primaryRoute.optimizedIntermediateWaypointIndices) {
+            const optimizedIds = primaryRoute.optimizedIntermediateWaypointIndices
+              .map((idx) => pickupRequests[idx]?.id)
+              .filter((id): id is number => typeof id === "number");
+            optimizedIds.push(pickupRequests[pickupRequests.length - 1].id);
+            onRouteOptimizedRef.current(optimizedIds);
+          }
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setRouteSummary(null);
+        console.error("Routes API calculation failed:", err);
+      }
+    }
+
+    void computeAndRenderRoute();
+
+    return () => {
+      cancelled = true;
+      activePolylines.forEach((p) => p.setMap(null));
+      activeMarkers.forEach((m) => {
+        m.map = null;
+      });
+    };
+  }, [isMapReady, map, routesLib, currentLocation, pickupRequests]);
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!isDropdownOpen || suggestions.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightedIndex((prev) => (prev + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+    } else if (e.key === "Enter" && highlightedIndex >= 0) {
+      e.preventDefault();
+      void handleSelectSuggestion(suggestions[highlightedIndex]);
+    } else if (e.key === "Escape") {
+      setIsDropdownOpen(false);
+      setHighlightedIndex(-1);
+    }
+  };
 
   return (
     <div className="overflow-hidden border border-[var(--border-strong)] bg-[var(--surface-primary)]" data-testid="card-google-map-view">
@@ -304,38 +456,184 @@ export function GoogleLocationMap({
             <MapPin size={16} className="text-[var(--brand-accent)]" />
             <span>Redistribution Mapping & Optimization</span>
           </h3>
-          <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">Live Google Maps view with route optimization for pickups.</p>
+          <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">
+            Live Google Maps view with Places search and Routes API optimization for pickups.
+          </p>
         </div>
         <GlowButton
           type="button"
           variant="outline"
           className="h-10 rounded-xl border-[var(--border-strong)] bg-[var(--surface-primary)] text-xs font-bold uppercase tracking-wider"
           onClick={centerOnCurrentLocation}
-          disabled={status !== "ready" || isLocating}
+          disabled={!isMapReady || isLocating}
         >
           <LocateFixed size={15} />
           <span>{isLocating ? "Locating..." : "My Location"}</span>
         </GlowButton>
       </div>
 
-      <div className="relative min-h-[360px] md:min-h-[460px]">
-        <div className="absolute left-3 right-3 top-3 z-10 md:left-5 md:right-auto md:w-[min(420px,calc(100%-2.5rem))]">
+      <div className="relative h-[360px] w-full md:h-[460px]">
+        {/* Places API (New) Autocomplete Search Overlay */}
+        <div
+          ref={searchContainerRef}
+          className="absolute left-3 right-3 top-3 z-10 md:left-5 md:right-auto md:w-[min(420px,calc(100%-2.5rem))]"
+        >
           <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-primary)] px-3 py-2 shadow-lg focus-within:border-[var(--brand-accent)]">
             <Search size={16} className="shrink-0 text-[var(--text-muted)]" />
             <input
-              ref={searchRef}
-              type="search"
+              type="text"
+              role="combobox"
+              aria-expanded={isDropdownOpen && suggestions.length > 0}
+              aria-controls={listboxId}
+              aria-activedescendant={
+                highlightedIndex >= 0 ? `${listboxId}-option-${highlightedIndex}` : undefined
+              }
+              aria-autocomplete="list"
+              aria-label="Search places or pickup addresses"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (!isDropdownOpen) setIsDropdownOpen(true);
+              }}
+              onFocus={() => {
+                if (suggestions.length > 0) setIsDropdownOpen(true);
+              }}
+              onKeyDown={handleInputKeyDown}
+              disabled={!isMapReady}
               className="h-9 min-w-0 flex-1 bg-transparent text-sm font-semibold text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
               placeholder="Search places or pickup addresses"
-              aria-label="Search places or pickup addresses"
-              disabled={status !== "ready"}
             />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setQuery("");
+                  setSuggestions([]);
+                  setIsDropdownOpen(false);
+                  sessionTokenRef.current = null;
+                }}
+                className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
+
+          {isDropdownOpen && (suggestions.length > 0 || isSearching) && (
+            <ul
+              id={listboxId}
+              role="listbox"
+              aria-label="Place suggestions"
+              className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface-primary)] p-1.5 shadow-xl"
+            >
+              {isSearching && suggestions.length === 0 ? (
+                <li className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
+                  Searching places...
+                </li>
+              ) : (
+                suggestions.map((suggestion, idx) => {
+                  const prediction = suggestion.placePrediction;
+                  if (!prediction) return null;
+                  const isHighlighted = idx === highlightedIndex;
+                  return (
+                    <li
+                      key={prediction.placeId || idx}
+                      id={`${listboxId}-option-${idx}`}
+                      role="option"
+                      aria-selected={isHighlighted}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        void handleSelectSuggestion(suggestion);
+                      }}
+                      onMouseEnter={() => setHighlightedIndex(idx)}
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 text-left transition-colors ${
+                        isHighlighted
+                          ? "bg-[var(--brand-accent)]/10 text-[var(--text-primary)]"
+                          : "text-[var(--text-primary)] hover:bg-[var(--surface-secondary)]"
+                      }`}
+                    >
+                      <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--brand-accent)]" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold">
+                          {prediction.mainText?.text || prediction.text.text}
+                        </p>
+                        {prediction.secondaryText?.text && (
+                          <p className="truncate text-[11px] font-medium text-[var(--text-secondary)]">
+                            {prediction.secondaryText.text}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          )}
         </div>
 
-        <div ref={mapRef} className="h-[360px] w-full md:h-[460px]" aria-label="Interactive Google map" />
+        {/* Interactive Google Map with Explicit Container Dimensions */}
+        <GoogleMap
+          mapId={MAP_ID}
+          defaultCenter={DEFAULT_CENTER}
+          defaultZoom={5}
+          gestureHandling="greedy"
+          clickableIcons={true}
+          fullscreenControl={true}
+          mapTypeControl={false}
+          streetViewControl={false}
+          internalUsageAttributionIds={[ATTRIBUTION_ID]}
+          style={{ width: "100%", height: "100%" }}
+          aria-label="Interactive Google map"
+        >
+          {currentLocation && (
+            <AdvancedMarker
+              ref={userMarkerRef}
+              position={currentLocation}
+              title="Your current location"
+              clickable={true}
+              onClick={() => setActiveInfoWindow("user")}
+            >
+              <Pin background="#10b981" borderColor="#047857" glyphColor="#ffffff" />
+            </AdvancedMarker>
+          )}
 
-        {status === "loading" && (
+          {selectedPlace && (
+            <AdvancedMarker
+              ref={selectedMarkerRef}
+              position={selectedPlace.position}
+              title={selectedPlace.name}
+              clickable={true}
+              onClick={() => setActiveInfoWindow("selected")}
+            >
+              <Pin background="#0ea5e9" borderColor="#0369a1" glyphColor="#ffffff" />
+            </AdvancedMarker>
+          )}
+
+          {activeInfoWindow === "user" && userMarker && (
+            <InfoWindow anchor={userMarker} onCloseClick={() => setActiveInfoWindow(null)}>
+              <div className="text-xs font-semibold text-slate-900">
+                <p className="font-bold">Your Current Location</p>
+                {currentLocation && (
+                  <p className="text-slate-600">
+                    {currentLocation.lat.toFixed(4)}, {currentLocation.lng.toFixed(4)}
+                  </p>
+                )}
+              </div>
+            </InfoWindow>
+          )}
+
+          {activeInfoWindow === "selected" && selectedMarker && selectedPlace && (
+            <InfoWindow anchor={selectedMarker} onCloseClick={() => setActiveInfoWindow(null)}>
+              <div className="max-w-[220px] text-xs font-semibold text-slate-900">
+                <p className="font-bold">{selectedPlace.name}</p>
+                {selectedPlace.address && <p className="mt-0.5 text-slate-600">{selectedPlace.address}</p>}
+              </div>
+            </InfoWindow>
+          )}
+        </GoogleMap>
+
+        {loadingStatus === APILoadingStatus.LOADING && !effectiveError && (
           <div className="absolute inset-0 flex items-center justify-center bg-[var(--surface-primary)]/80 backdrop-blur-sm">
             <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-primary)] px-4 py-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
               <Crosshair size={15} className="text-[var(--brand-accent)]" />
@@ -344,23 +642,113 @@ export function GoogleLocationMap({
           </div>
         )}
 
-        {status === "error" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[var(--surface-primary)] p-5 text-center">
+        {effectiveError && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[var(--surface-primary)] p-5 text-center">
             <div className="max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-5">
               <p className="text-sm font-black text-[var(--text-primary)]">Map unavailable</p>
-              <p className="mt-2 text-xs font-semibold leading-relaxed text-[var(--text-secondary)]">{error}</p>
+              <p className="mt-2 text-xs font-semibold leading-relaxed text-[var(--text-secondary)]">
+                {effectiveError}
+              </p>
             </div>
           </div>
         )}
       </div>
 
-      {(locationMessage || selectedPlace || error) && status !== "error" && (
-        <div className="flex flex-col gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-4 py-3 text-xs font-semibold text-[var(--text-secondary)] md:flex-row md:items-center md:justify-between">
+      {(locationMessage || selectedPlace || routeSummary || error) && !effectiveError && (
+        <div className="flex flex-col gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-4 py-3 text-xs font-semibold text-[var(--text-secondary)] md:flex-row md:flex-wrap md:items-center md:justify-between">
           <span>{locationMessage}</span>
-          {selectedPlace && <span className="text-[var(--brand-accent)]">Selected: {selectedPlace}</span>}
-          {error && <span className="text-[var(--status-danger)]">{error}</span>}
+          <div className="flex flex-wrap items-center gap-3">
+            {routeSummary && (
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
+                <Navigation size={12} className="text-[var(--brand-accent)]" />
+                Route: {formatDistance(routeSummary.distanceMeters)} ·{" "}
+                {formatDuration(routeSummary.durationMillis)}
+              </span>
+            )}
+            {selectedPlace && (
+              <span className="text-[var(--brand-accent)]">Selected: {selectedPlace.name}</span>
+            )}
+            {error && <span className="text-[var(--status-danger)]">{error}</span>}
+          </div>
         </div>
       )}
     </div>
+  );
+}
+
+export function GoogleLocationMap({
+  pickupRequests = [],
+  onRouteOptimized,
+}: {
+  pickupRequests?: PickupRequestItem[];
+  onRouteOptimized?: (orderedIds: number[]) => void;
+}) {
+  const apiKey = typeof __GOOGLE_MAPS_API_KEY__ !== "undefined" ? __GOOGLE_MAPS_API_KEY__ : "";
+  const [authFailed, setAuthFailed] = useState(false);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    const prevHandler = window.gm_authFailure;
+    window.gm_authFailure = () => {
+      setAuthFailed(true);
+      prevHandler?.();
+    };
+    return () => {
+      window.gm_authFailure = prevHandler;
+    };
+  }, []);
+
+  if (!apiKey) {
+    return (
+      <div
+        className="overflow-hidden border border-[var(--border-strong)] bg-[var(--surface-primary)]"
+        data-testid="card-google-map-view"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-strong)] bg-[var(--surface-secondary)] p-4 md:p-5">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-[var(--text-primary)]">
+              <MapPin size={16} className="text-[var(--brand-accent)]" />
+              <span>Redistribution Mapping & Optimization</span>
+            </h3>
+            <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">
+              Live Google Maps view with Places search and Routes API optimization for pickups.
+            </p>
+          </div>
+        </div>
+        <div className="flex min-h-[360px] items-center justify-center p-5 text-center md:min-h-[460px]">
+          <div className="max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-5">
+            <p className="text-sm font-black text-[var(--text-primary)]">Map unavailable</p>
+            <p className="mt-2 text-xs font-semibold leading-relaxed text-[var(--text-secondary)]">
+              Google Maps is not configured. Set GOOGLE_MAPS_API_KEY in the environment and restart
+              the app.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <APIProvider
+      apiKey={apiKey}
+      version="weekly"
+      libraries={["places", "marker", "routes"]}
+      language="en"
+      region="IN"
+      onError={(err) => {
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : "Google Maps could not be initialized. Check your network and API configuration.",
+        );
+      }}
+    >
+      <GoogleLocationMapContent
+        pickupRequests={pickupRequests}
+        onRouteOptimized={onRouteOptimized}
+        authFailed={authFailed}
+        loadError={loadError}
+      />
+    </APIProvider>
   );
 }

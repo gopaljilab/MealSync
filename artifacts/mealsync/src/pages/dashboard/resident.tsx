@@ -13,6 +13,13 @@ import {
   ContentSection,
 } from "@/components/ui/premium";
 import {
+  SkiperSpotlightCard,
+  VengeanceButton,
+  VengeanceAnimatedCounter,
+  VengeanceStatusBadge,
+} from "@/components/premium-ui";
+import { motion } from "framer-motion";
+import {
   Award,
   Calendar,
   Utensils,
@@ -42,15 +49,15 @@ function getFoodEmoji(menu: string) {
 }
 
 const TAG_RULES: [string, string, string][] = [
-  ["biryani", "🌶️ Spicy", "bg-red-500/10 text-red-400 border-red-500/20"],
-  ["masala", "🌶️ Spicy", "bg-red-500/10 text-red-400 border-red-500/20"],
-  ["dal", "🌿 Vegan", "bg-emerald-500/10 text-primary border-primary/20"],
-  ["chole", "🌿 Vegan", "bg-emerald-500/10 text-primary border-primary/20"],
-  ["rajma", "🌿 Vegan", "bg-emerald-500/10 text-primary border-primary/20"],
-  ["paneer", "🧀 Protein", "bg-amber-500/10 text-amber-400 border-amber-500/20"],
-  ["chicken", "🍗 Protein", "bg-amber-500/10 text-amber-400 border-amber-500/20"],
-  ["rice", "🍚 Comfort", "bg-blue-500/10 text-blue-400 border-blue-500/20"],
-  ["khichdi", "😊 Comfort", "bg-blue-500/10 text-blue-400 border-blue-500/20"],
+  ["biryani", "🌶️ Spicy", "bg-amber-50 text-amber-800 border-amber-200/50 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800/40"],
+  ["masala", "🌶️ Spicy", "bg-amber-50 text-amber-800 border-amber-200/50 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800/40"],
+  ["dal", "🌿 Vegan", "bg-emerald-50 text-emerald-800 border-emerald-200/50 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/40"],
+  ["chole", "🌿 Vegan", "bg-emerald-50 text-emerald-800 border-emerald-200/50 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/40"],
+  ["rajma", "🌿 Vegan", "bg-emerald-50 text-emerald-800 border-emerald-200/50 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-amber-800/40"],
+  ["paneer", "🧀 High Protein", "bg-blue-50 text-blue-800 border-blue-200/50 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-800/40"],
+  ["chicken", "🍗 High Protein", "bg-blue-50 text-blue-800 border-blue-200/50 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-800/40"],
+  ["rice", "🍚 Comfort", "bg-purple-50 text-purple-800 border-purple-200/50 dark:bg-purple-950/30 dark:text-purple-300 dark:border-purple-800/40"],
+  ["khichdi", "🥘 Comfort", "bg-purple-50 text-purple-800 border-purple-200/50 dark:bg-purple-950/30 dark:text-purple-300 dark:border-purple-800/40"],
 ];
 function getMenuTags(menu: string) {
   const l = menu.toLowerCase();
@@ -124,8 +131,7 @@ function getToday(): Weekday { const days: Weekday[] = ["sunday", "monday", "tue
 function isBeforeReminder() { return new Date().getHours() < 18; }
 
 function AnimatedStat({ value, suffix = "" }: { value: number; suffix?: string }) {
-  const count = useCountUp(Math.round(value));
-  return <span>{count}{suffix}</span>;
+  return <VengeanceAnimatedCounter value={Math.round(value)} suffix={suffix} />;
 }
 
 export default function ResidentDashboard() {
@@ -159,9 +165,9 @@ export default function ResidentDashboard() {
 
   useEffect(() => {
     const creds = { credentials: "include" as const };
-    fetch("/api/residents/today-menu", creds).then(r => r.json()).then((d: TodayMenuItem[]) => { setTodayMenu(d); setMenuLoading(false); }).catch(() => setMenuLoading(false));
+    fetch("/api/residents/today-menu", creds).then(r => r.ok ? r.json() : []).then((d: TodayMenuItem[]) => { setTodayMenu(Array.isArray(d) ? d : []); setMenuLoading(false); }).catch(() => setMenuLoading(false));
     fetch("/api/intelligence/resident-impact", creds).then(r => r.ok ? r.json() : null).then(d => d && setImpact(d)).catch(() => { });
-    fetch("/api/polls", creds).then(r => r.json()).then((polls: Poll[]) => { if (polls.length > 0) setPoll(polls[0]); }).catch(() => { });
+    fetch("/api/polls", creds).then(r => r.ok ? r.json() : []).then((polls: Poll[]) => { if (Array.isArray(polls) && polls.length > 0) setPoll(polls[0]); }).catch(() => { });
     fetch("/api/schedules/mine", creds).then(r => r.ok ? r.json() : null).then(d => d && setSchedule(d as Schedule)).catch(() => { });
     const sv = localStorage.getItem(`mealsync_poll_vote_${todayStr}`);
     if (sv) setMyVote(sv);
@@ -241,18 +247,34 @@ export default function ResidentDashboard() {
             </div>
           </div>
           <div className="flex gap-2.5 shrink-0">
-            <GlowButton size="sm" className="h-9 rounded-xl bg-[var(--status-warning)] hover:bg-[var(--status-warning)]/90 text-white font-bold px-4 text-xs" onClick={() => handleConfirm(true)}>Confirm</GlowButton>
-            <GlowButton size="sm" variant="outline" className="h-9 rounded-xl border-[var(--status-warning)]/20 font-bold px-4 text-xs text-[var(--status-warning-text)] hover:bg-[var(--status-warning-bg)]" onClick={() => handleConfirm(false)}>Opt-Out</GlowButton>
+            <VengeanceButton
+              size="sm"
+              variant="primary"
+              className="font-bold text-xs"
+              onClick={() => handleConfirm(true)}
+              isLoading={confirmMeal.isPending && confirmAnim === "yes"}
+            >
+              Confirm
+            </VengeanceButton>
+            <VengeanceButton
+              size="sm"
+              variant="outline"
+              className="font-bold text-xs"
+              onClick={() => handleConfirm(false)}
+              isLoading={confirmMeal.isPending && confirmAnim === "no"}
+            >
+              Opt-Out
+            </VengeanceButton>
           </div>
         </div>
       )}
 
-      {/* Balanced Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Core Actions & Menus (Span 2) */}
-        <div className="lg:col-span-2 space-y-6">
+      {/* Main Dashboard Layout Grid Alignment */}
+      <div className="dashboard-grid grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 max-w-7xl mx-auto items-start">
+        {/* Left Column: Core Actions & Menus */}
+        <div className="space-y-6">
           {/* Tonight's Attendance */}
-          <GlassCard>
+          <SkiperSpotlightCard className="rounded-2xl">
             <div className="mb-4">
               <div className="flex justify-between items-start">
                 <div>
@@ -271,24 +293,28 @@ export default function ResidentDashboard() {
             {confirmed === null ? (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <button
+                  <motion.button
+                    whileHover={{ y: -2, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={() => handleConfirm(true)}
                     disabled={confirmMeal.isPending}
-                    className={`relative overflow-hidden h-24 rounded-2xl bg-[var(--surface-secondary)] hover:bg-[var(--border-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--brand-accent)]/30 font-black text-sm tracking-wide uppercase transition-all duration-300 shadow-sm active:scale-[0.98] ${confirmAnim === "yes" ? "animate-bounce-in" : ""}`}
+                    className={`relative overflow-hidden h-24 rounded-2xl bg-[var(--surface-secondary)] hover:bg-[var(--border-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-emerald-500/40 font-black text-sm tracking-wide uppercase transition-all duration-300 shadow-sm ${confirmAnim === "yes" ? "animate-bounce-in ring-2 ring-emerald-500" : ""}`}
                     data-testid="button-confirm-yes"
                   >
                     <span className="text-3xl block mb-2">🍛</span>
                     Yes, I'll Eat
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
+                    whileHover={{ y: -2, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={() => handleConfirm(false)}
                     disabled={confirmMeal.isPending}
-                    className={`h-24 rounded-2xl bg-[var(--surface-secondary)] hover:bg-[var(--border-subtle)] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--status-danger)] hover:border-[var(--status-danger)]/20 font-bold text-sm tracking-wide uppercase transition-all duration-300 shadow-sm active:scale-[0.98] ${confirmAnim === "no" ? "animate-bounce-in" : ""}`}
+                    className={`h-24 rounded-2xl bg-[var(--surface-secondary)] hover:bg-[var(--border-subtle)] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--status-danger)] hover:border-[var(--status-danger)]/30 font-bold text-sm tracking-wide uppercase transition-all duration-300 shadow-sm ${confirmAnim === "no" ? "animate-bounce-in ring-2 ring-red-400" : ""}`}
                     data-testid="button-confirm-no"
                   >
                     <span className="text-3xl block mb-2">🚶</span>
                     Opt-Out
-                  </button>
+                  </motion.button>
                 </div>
                 {schedule[today]?.dinner && (
                   <button onClick={() => handleConfirm(true, true)} className="text-[10px] font-black uppercase tracking-widest text-[var(--brand-accent)] hover:text-[var(--brand-accent)]/80 transition-colors w-full text-center py-1">
@@ -297,19 +323,35 @@ export default function ResidentDashboard() {
                 )}
               </div>
             ) : (
-              <div className={`text-center p-6 rounded-2xl border ${confirmed ? "border-[var(--status-success)]/20 bg-[var(--status-success-bg)]" : "border-[var(--border-strong)] bg-[var(--surface-secondary)]"} animate-bounce-in`} data-testid="text-confirmation-result">
-                <div className="text-5xl mb-3">{confirmed ? "✅" : "👋"}</div>
-                <p className="text-lg font-black tracking-tight text-[var(--text-primary)]">{confirmed ? "Attendance Confirmed!" : "Opted Out For Today"}</p>
-                <p className="text-xs text-[var(--text-secondary)] font-semibold mt-1">Thank you for preventing kitchen food waste.</p>
-                <GlowButton variant="link" size="sm" className="mt-3 text-xs font-bold text-[var(--brand-accent)]" onClick={() => { setConfirmed(null); setConfirmAnim("idle"); localStorage.removeItem(`mealsync_confirmed_${todayStr}`); }}>
+              /* Compact Attendance Card Banner */
+              <div className="flex items-center justify-between p-5 bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl" data-testid="text-confirmation-result">
+                <div className="flex items-center gap-4">
+                  <div className={`w-10 h-10 rounded-full ${confirmed ? "bg-emerald-500 text-white" : "bg-gray-400 text-white"} flex items-center justify-center font-bold text-base shadow-sm shrink-0`}>
+                    {confirmed ? "✓" : "✕"}
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-emerald-950 dark:text-emerald-100 text-base">
+                      {confirmed ? "Attendance Confirmed!" : "Opted Out For Today"}
+                    </h4>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                      {confirmed ? "Thank you for preventing kitchen food waste today." : "Thanks for notifying the kitchen in advance."}
+                    </p>
+                  </div>
+                </div>
+                <VengeanceButton
+                  variant="outline"
+                  size="sm"
+                  onClick={() => { setConfirmed(null); setConfirmAnim("idle"); localStorage.removeItem(`mealsync_confirmed_${todayStr}`); }}
+                  className="shrink-0"
+                >
                   Change Response
-                </GlowButton>
+                </VengeanceButton>
               </div>
             )}
-          </GlassCard>
+          </SkiperSpotlightCard>
 
           {/* Today's Menu */}
-          <GlassCard>
+          <SkiperSpotlightCard className="rounded-2xl">
             <div className="mb-4 flex justify-between items-center">
               <div>
                 <h3 className="text-base font-black tracking-tight text-[var(--text-primary)]">Today's Menu</h3>
@@ -322,7 +364,7 @@ export default function ResidentDashboard() {
                 <PremiumSkeleton className="h-20 w-full rounded-2xl" />
                 <PremiumSkeleton className="h-20 w-full rounded-2xl" />
               </div>
-            ) : todayMenu.length === 0 ? (
+            ) : !Array.isArray(todayMenu) || todayMenu.length === 0 ? (
               <div className="text-center py-10 border border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--text-muted)]">
                 <p className="text-xs font-semibold uppercase tracking-wider">No active menu scheduled</p>
               </div>
@@ -337,24 +379,24 @@ export default function ResidentDashboard() {
                         <p className="font-bold text-sm text-[var(--text-primary)]">{item.menu}</p>
                         <p className="text-[10px] text-[var(--text-muted)] font-semibold mt-0.5">Planned for {item.expectedPeople} residents</p>
                         {tags.length > 0 && (
-                          <div className="flex gap-1.5 mt-2.5 flex-wrap">
+                          <div className="flex items-center gap-2 mt-3 flex-wrap">
                             {tags.map(t => (
-                              <span key={t.label} className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${t.cls}`}>{t.label}</span>
+                              <span key={t.label} className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md border ${t.cls}`}>{t.label}</span>
                             ))}
                           </div>
                         )}
                       </div>
-                      <span className="text-[9px] font-black uppercase tracking-wider bg-[var(--brand-accent)]/10 text-[var(--brand-accent)] border border-[var(--brand-accent)]/20 px-2 py-0.5 rounded-full self-start">Today</span>
+                      <span className="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/60 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/40 self-start">Today</span>
                     </div>
                   );
                 })}
               </div>
             )}
-          </GlassCard>
+          </SkiperSpotlightCard>
 
           {/* Community Poll */}
           {poll && (
-            <GlassCard data-testid="card-poll">
+            <SkiperSpotlightCard className="rounded-2xl" data-testid="card-poll">
               <div className="mb-4">
                 <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
                   <span>🗳️</span>
@@ -383,11 +425,11 @@ export default function ResidentDashboard() {
                 })}
                 {myVote && <p className="text-[10px] text-center text-[var(--text-muted)] font-semibold uppercase tracking-wider pt-2">You voted: <span className="text-[var(--brand-accent)]">{myVote}</span></p>}
               </div>
-            </GlassCard>
+            </SkiperSpotlightCard>
           )}
 
           {/* Feedback Form */}
-          <GlassCard>
+          <SkiperSpotlightCard className="rounded-2xl">
             <div className="mb-4">
               <h3 className="text-base font-black tracking-tight text-[var(--text-primary)]">Feedback Loop</h3>
               <p className="text-xs text-[var(--text-secondary)] font-medium mt-0.5">Rate yesterday's meal to shape tomorrow's recipe</p>
@@ -404,13 +446,17 @@ export default function ResidentDashboard() {
                   <Label className="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Select Rating</Label>
                   <div className="flex gap-3 justify-center py-2 flex-wrap">
                     {[1, 2, 3, 4, 5].map(star => (
-                      <button
-                        key={star} type="button" onClick={() => setRating(star)}
-                        className={`h-11 w-11 rounded-xl flex items-center justify-center text-lg transition-all duration-200 border ${rating >= star ? "bg-[var(--status-warning-bg)] border-[var(--status-warning)]/30 text-[var(--status-warning)] scale-105" : "bg-[var(--surface-secondary)] border-[var(--border-strong)] text-[var(--text-muted)] hover:bg-[var(--border-subtle)]"}`}
+                      <motion.button
+                        key={star}
+                        type="button"
+                        whileHover={{ scale: 1.15, y: -2 }}
+                        whileTap={{ scale: 0.92 }}
+                        onClick={() => setRating(star)}
+                        className={`h-11 w-11 rounded-xl flex items-center justify-center text-lg transition-all duration-200 border ${rating >= star ? "bg-amber-500/15 border-amber-500/40 text-amber-500 shadow-sm" : "bg-[var(--surface-secondary)] border-[var(--border-strong)] text-[var(--text-muted)] hover:bg-[var(--border-subtle)]"}`}
                         data-testid={`button-star-${star}`}
                       >
                         ⭐
-                      </button>
+                      </motion.button>
                     ))}
                   </div>
                   {rating > 0 && <p className="text-center text-[11px] font-black uppercase tracking-wider text-[var(--status-warning)] animate-fade-in">{["", "😞 Poor", "😐 Fair", "😊 Good", "😄 Great", "🤩 Excellent!"][rating]}</p>}
@@ -426,19 +472,26 @@ export default function ResidentDashboard() {
                     className="w-full text-xs p-3 rounded-xl bg-[var(--surface-primary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)] text-[var(--text-primary)] resize-none"
                   />
                 </div>
-                <GlowButton type="submit" className="w-full h-11 rounded-xl font-black text-xs uppercase tracking-wider bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent)]/90" disabled={submitFeedback.isPending} data-testid="button-submit-feedback">
-                  {submitFeedback.isPending ? "Submitting..." : "Submit Feedback"}
-                </GlowButton>
+                <VengeanceButton
+                  type="submit"
+                  variant="primary"
+                  className="w-full h-11"
+                  disabled={submitFeedback.isPending}
+                  isLoading={submitFeedback.isPending}
+                  data-testid="button-submit-feedback"
+                >
+                  Submit Feedback
+                </VengeanceButton>
               </form>
             )}
-          </GlassCard>
+          </SkiperSpotlightCard>
         </div>
 
         {/* Right Column: Sustainability Stats & Schedule (Span 1) */}
         <div className="space-y-6">
           {/* Sustainability Profile */}
           {impact && (
-            <GlassCard data-testid="card-sustainability">
+            <SkiperSpotlightCard className="rounded-2xl" data-testid="card-sustainability">
               <div className="mb-4">
                 <span className="text-[10px] font-black uppercase tracking-widest text-[var(--brand-accent)]">Eco Ledger</span>
                 <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] mt-1">Sustainability Profile</h3>
@@ -446,18 +499,20 @@ export default function ResidentDashboard() {
               <div className="flex flex-col items-center py-4 border-b border-[var(--border-subtle)] mb-4">
                 <EcoRing meals={impact.mealsContributed} />
               </div>
-              <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="p-3 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-strong)]">
-                  <p className="text-lg font-black text-[var(--text-primary)]"><AnimatedStat value={impact.mealsContributed} /></p>
-                  <p className="text-[9px] font-bold text-[var(--text-muted)] mt-1 uppercase tracking-wider leading-none">Meals Tracked</p>
+              <div className="eco-stats-grid">
+                <div className="stat-card">
+                  <p className="stat-value"><AnimatedStat value={impact.mealsContributed} /></p>
+                  <p className="stat-label">
+                    {impact.mealsContributed === 1 ? "Meal Tracked" : "Meals Tracked"}
+                  </p>
                 </div>
-                <div className="p-3 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-strong)]">
-                  <p className="text-lg font-black text-[var(--text-primary)]"><AnimatedStat value={Math.round(impact.foodSavedKg * 10) / 10} suffix="kg" /></p>
-                  <p className="text-[9px] font-bold text-[var(--text-muted)] mt-1 uppercase tracking-wider leading-none">Food Saved</p>
+                <div className="stat-card">
+                  <p className="stat-value"><AnimatedStat value={Math.round(impact.foodSavedKg * 10) / 10} suffix="kg" /></p>
+                  <p className="stat-label">Food Saved</p>
                 </div>
-                <div className="p-3 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-strong)]">
-                  <p className="text-lg font-black text-[var(--brand-accent)]"><AnimatedStat value={Math.round(impact.co2SavedKg * 10) / 10} suffix="kg" /></p>
-                  <p className="text-[9px] font-bold text-[var(--text-muted)] mt-1 uppercase tracking-wider leading-none">CO₂ Prevented</p>
+                <div className="stat-card">
+                  <p className="stat-value text-emerald-600 dark:text-emerald-400"><AnimatedStat value={Math.round(impact.co2SavedKg * 10) / 10} suffix="kg" /></p>
+                  <p className="stat-label">CO₂ Prevented</p>
                 </div>
               </div>
               {impact.thisWeekConfirmed > 0 && (
@@ -465,33 +520,61 @@ export default function ResidentDashboard() {
                   <p className="text-[10px] font-black uppercase tracking-wider text-[var(--status-success-text)]">🏆 Saved {impact.thisWeekConfirmed} meals this cycle!</p>
                 </div>
               )}
-            </GlassCard>
+            </SkiperSpotlightCard>
           )}
 
           {/* Weekly Schedule */}
-          <GlassCard data-testid="card-schedule">
+          <SkiperSpotlightCard className="rounded-2xl" data-testid="card-schedule">
             <div className="mb-4 flex justify-between items-center">
               <div>
                 <h3 className="text-base font-black tracking-tight text-[var(--text-primary)]">Weekly Schedule</h3>
                 <p className="text-xs text-[var(--text-secondary)] font-medium mt-0.5">Recurring meal preferences</p>
               </div>
-              <GlowButton variant="outline" size="sm" className="rounded-lg h-8 text-[10px] font-bold border-[var(--border-strong)] bg-[var(--surface-primary)]" onClick={() => setShowSchedule(!showSchedule)}>
+              <VengeanceButton
+                variant="outline"
+                size="sm"
+                onClick={() => setShowSchedule(!showSchedule)}
+              >
                 {showSchedule ? "Done" : "Edit"}
-              </GlowButton>
+              </VengeanceButton>
             </div>
             {!showSchedule && (
-              <div className="flex gap-2 flex-wrap pt-2">
-                {WEEKDAYS.map(day => (
-                  <div key={day} className={`text-[10px] px-2.5 py-1.5 rounded-lg border font-bold uppercase transition-colors select-none ${day === today ? "bg-[var(--brand-accent)]/10 text-[var(--brand-accent)] border-[var(--brand-accent)]/20" : "border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-muted)]"}`}>
-                    {day.slice(0, 3)}<span className="ml-1 opacity-70">{schedule[day]?.lunch && schedule[day]?.dinner ? "L+D" : schedule[day]?.dinner ? "D" : schedule[day]?.lunch ? "L" : "—"}</span>
-                  </div>
-                ))}
+              <div className="grid grid-cols-7 gap-1.5 mt-3">
+                {WEEKDAYS.map(day => {
+                  const isToday = day === today;
+                  const hasLunch = schedule[day]?.lunch ?? false;
+                  const hasDinner = schedule[day]?.dinner ?? true;
+                  const mealLabel = hasLunch && hasDinner ? "L + D" : hasDinner ? "D" : hasLunch ? "L" : "—";
+                  return (
+                    <div
+                      key={day}
+                      className={`flex flex-col items-center p-2 rounded-lg border transition-all ${
+                        isToday
+                          ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 ring-1 ring-emerald-400"
+                          : "bg-gray-50 dark:bg-[var(--surface-secondary)] border-gray-100 dark:border-[var(--border-strong)]"
+                      }`}
+                    >
+                      <span className={`text-xs font-bold ${isToday ? "text-emerald-700 dark:text-emerald-400" : "text-gray-500 dark:text-[var(--text-muted)]"}`}>
+                        {day.slice(0, 3).toUpperCase()}
+                      </span>
+                      <span
+                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded mt-1 ${
+                          mealLabel === "—"
+                            ? "text-gray-400 bg-gray-100 dark:bg-gray-800"
+                            : "text-emerald-700 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-900/40"
+                        }`}
+                      >
+                        {mealLabel}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             )}
             {showSchedule && (
               <div className="space-y-4 pt-2">
-                <div className="rounded-xl border border-[var(--border-strong)] overflow-hidden">
-                  <table className="w-full text-xs">
+                <div className="rounded-xl border border-[var(--border-strong)] overflow-x-auto">
+                  <table className="w-full text-xs min-w-[260px]">
                     <thead>
                       <tr className="bg-[var(--surface-secondary)] border-b border-[var(--border-strong)] text-[var(--text-muted)] font-bold uppercase text-[9px] tracking-wider">
                         <th className="text-left py-2 px-3">Day</th>
@@ -529,12 +612,18 @@ export default function ResidentDashboard() {
                     </tbody>
                   </table>
                 </div>
-                <GlowButton className="w-full h-10 rounded-xl text-xs font-black uppercase tracking-wider bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent)]/90" onClick={handleSaveSchedule} disabled={scheduleSaving}>
-                  {scheduleSaving ? "Saving..." : "Save Preferences"}
-                </GlowButton>
+                <VengeanceButton
+                  variant="primary"
+                  className="w-full h-10"
+                  onClick={handleSaveSchedule}
+                  disabled={scheduleSaving}
+                  isLoading={scheduleSaving}
+                >
+                  Save Preferences
+                </VengeanceButton>
               </div>
             )}
-          </GlassCard>
+          </SkiperSpotlightCard>
         </div>
       </div>
     </PageShell>

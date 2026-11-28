@@ -9,7 +9,7 @@ const port = Number(rawPort);
 const basePath = process.env.BASE_PATH ?? "/";
 export default defineConfig(async ({ mode }) => {
   const rootEnv = loadEnv(mode, path.resolve(import.meta.dirname, "..", ".."), "");
-  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY ?? rootEnv.GOOGLE_MAPS_API_KEY ?? "";
+  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY || rootEnv.GOOGLE_MAPS_API_KEY || "";
 
   return {
   base: basePath,
@@ -48,12 +48,12 @@ export default defineConfig(async ({ mode }) => {
   },
   server: {
     port,
-    strictPort: true,
+    strictPort: false,
     host: "0.0.0.0",
     allowedHosts: true,
     proxy: {
       "/api": {
-        target: process.env.API_URL ?? "http://localhost:3000",
+        target: process.env.API_URL || "http://127.0.0.1:3000",
         changeOrigin: true,
       },
     },

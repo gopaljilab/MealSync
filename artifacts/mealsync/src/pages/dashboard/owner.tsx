@@ -26,6 +26,12 @@ import {
   ContentSection,
 } from "@/components/ui/premium";
 import {
+  SkiperSpotlightCard,
+  VengeanceButton,
+  VengeanceAnimatedCounter,
+  VengeanceStatusBadge,
+} from "@/components/premium-ui";
+import {
   Award,
   Utensils,
   Brain,
@@ -96,7 +102,7 @@ function ProductionDial({ predicted, actual, max }: { predicted: number; actual:
           <text x="60" y="78" textAnchor="middle" fontSize="8" fontWeight="700" letterSpacing="0.05em" className="fill-[var(--text-muted)] uppercase">prepared</text>
         </svg>
       </div>
-      <StatusBadge status={label} />
+      <VengeanceStatusBadge status={label} type={isOptimal ? "success" : isUnder ? "warning" : "danger"} />
       <p className="text-xs text-[var(--text-secondary)] font-medium">Target: <span className="font-bold text-[var(--text-primary)]">{predicted}</span></p>
     </div>
   );
@@ -124,54 +130,95 @@ function CircularProgress({ value, max, label, color = "var(--brand-accent)" }: 
 }
 
 function AnimatedNumber({ value, prefix = "", suffix = "" }: { value: number; prefix?: string; suffix?: string }) {
-  const count = useCountUp(Math.round(value));
-  return <span>{prefix}{count}{suffix}</span>;
+  return <VengeanceAnimatedCounter value={Math.round(value)} prefix={prefix} suffix={suffix} />;
 }
 
-/* ─── What-If Planner ───────────────────────────────────────── */
+/* ─── Capacity & Headcount Estimator (Calculated Simulation) ── */
 const INGREDIENT_RATIOS: { name: string; per: number; unit: string }[] = [
   { name: "Rice", per: 0.15, unit: "kg" },
   { name: "Dal", per: 0.05, unit: "kg" },
   { name: "Roti flour", per: 0.08, unit: "kg" },
   { name: "Vegetables", per: 0.10, unit: "kg" },
-  { name: "Oil", per: 0.015, unit: "L" },
-  { name: "Spices", per: 0.008, unit: "kg" },
+  { name: "Cooking Oil", per: 0.015, unit: "L" },
+  { name: "Spices & Salt", per: 0.008, unit: "kg" },
 ];
 
 function WhatIfPlanner({ basePeople }: { basePeople: number }) {
   const [count, setCount] = useState(Math.max(basePeople, 20));
+  const totalKg = INGREDIENT_RATIOS.reduce((sum, ing) => ing.unit === "kg" ? sum + (ing.per * count) : sum, 0);
+  const estimatedCost = count * 45; // Based on ₹45/meal institutional procurement benchmark
+
   return (
-    <GlassCard>
-      <div className="mb-4">
-        <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+    <SkiperSpotlightCard className="rounded-2xl">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
           <Layers size={16} className="text-[var(--brand-accent)]" />
-          <span>What-If Planner</span>
+          <span>Capacity & Headcount Estimator</span>
         </h3>
-        <p className="text-xs text-[var(--text-secondary)] font-medium mt-0.5">Adjust headcount and see live ingredient estimates</p>
+        <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--brand-accent)] bg-[var(--brand-accent)]/10 px-2 py-0.5 rounded-full">
+          Calculated Model
+        </span>
       </div>
+      <p className="text-xs text-[var(--text-secondary)] font-medium mb-4">
+        Interactive procurement and portion estimation based on resident headcount.
+      </p>
+
       <div className="space-y-4">
         <div>
           <div className="flex justify-between items-baseline mb-2">
-            <Label className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-bold">Residents</Label>
-            <span className="text-sm font-black text-[var(--brand-accent)]">{count}</span>
+            <Label className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-bold">Planned Capacity</Label>
+            <div className="flex items-baseline gap-1">
+              <span className="text-xl font-black text-[var(--brand-accent)]">{count}</span>
+              <span className="text-xs text-[var(--text-muted)] font-semibold">residents</span>
+            </div>
           </div>
           <input
             type="range" min={10} max={300} step={5} value={count}
             onChange={e => setCount(Number(e.target.value))}
-            className="w-full h-1 bg-[var(--border-strong)] rounded-full accent-[var(--brand-accent)] cursor-pointer transition-all"
+            className="w-full h-1.5 bg-[var(--border-strong)] rounded-full accent-[var(--brand-accent)] cursor-pointer transition-all"
+            aria-label="Adjust planned resident headcount"
           />
-          <div className="flex justify-between text-[10px] font-bold text-[var(--text-muted)] mt-1"><span>10</span><span>300</span></div>
+          <div className="flex justify-between items-center text-[10px] font-bold text-[var(--text-muted)] mt-1.5">
+            <span>10 min</span>
+            <div className="flex gap-1.5">
+              {[50, 100, 150, 200].map(val => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setCount(val)}
+                  className={`px-2 py-0.5 rounded text-[9px] font-bold transition-colors ${count === val ? "bg-[var(--brand-accent)] text-white" : "bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"}`}
+                >
+                  {val}
+                </button>
+              ))}
+            </div>
+            <span>300 max</span>
+          </div>
         </div>
+
+        {/* Dynamic calculation feedback cards */}
+        <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-strong)]">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">Est. Raw Materials</span>
+            <span className="text-sm font-black text-[var(--text-primary)]">{totalKg.toFixed(1)} kg total</span>
+          </div>
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">Est. Grocery Budget</span>
+            <span className="text-sm font-black text-[var(--brand-accent)]">₹{estimatedCost.toLocaleString()}</span>
+          </div>
+        </div>
+
+        {/* Breakdown by item */}
         <div className="rounded-2xl border border-[var(--border-strong)] overflow-hidden divide-y divide-[var(--border-strong)]">
           {INGREDIENT_RATIOS.map((ing, i) => (
             <div key={ing.name} className={`flex justify-between px-3.5 py-2.5 text-xs font-medium ${i % 2 === 0 ? "bg-[var(--surface-secondary)]" : "bg-[var(--surface-primary)]"}`}>
               <span className="text-[var(--text-muted)]">{ing.name}</span>
-              <span className="text-[var(--text-primary)] font-bold">{(ing.per * count).toFixed(1)} {ing.unit}</span>
+              <span className="text-[var(--text-primary)] font-bold">{(ing.per * count).toFixed(2)} {ing.unit}</span>
             </div>
           ))}
         </div>
       </div>
-    </GlassCard>
+    </SkiperSpotlightCard>
   );
 }
 
@@ -267,7 +314,7 @@ function TodaysMenuCard() {
   if (isLoading) return <GlassCard><PremiumSkeleton className="h-40 w-full" /></GlassCard>;
 
   return (
-    <GlassCard>
+    <SkiperSpotlightCard className="rounded-2xl">
       <div className="mb-4 flex justify-between items-start">
         <div>
           <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
@@ -277,80 +324,84 @@ function TodaysMenuCard() {
           <p className="text-xs text-[var(--text-secondary)] font-medium mt-0.5">Manage and publish today's meals</p>
         </div>
         {isPublished && (
-          <div className="text-[10px] font-bold px-3 py-1.5 rounded-full bg-[var(--status-success-bg)] border border-[var(--status-success)]/20 text-[var(--status-success)] flex items-center gap-1.5 select-none">
-            <span>🟢 Published</span>
-          </div>
+          <VengeanceStatusBadge status="Published" type="success" />
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 mb-4">
-        <div className="col-span-2 text-xs font-black uppercase tracking-wider text-[var(--brand-accent)] mt-2">🍳 Breakfast</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <div className="col-span-1 sm:col-span-2 text-xs font-black uppercase tracking-wider text-[var(--brand-accent)] mt-2">🍳 Breakfast</div>
         <div className="space-y-1">
-          <Label className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Menu</Label>
-          <input disabled={readOnly} value={breakfastMenu} onChange={e => setBreakfastMenu(e.target.value)} placeholder="E.g. Poha + Tea" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)]/50 text-[var(--text-primary)] disabled:opacity-60" />
+          <Label htmlFor="breakfast-menu" className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Menu</Label>
+          <input id="breakfast-menu" aria-label="Breakfast Menu" disabled={readOnly} value={breakfastMenu} onChange={e => setBreakfastMenu(e.target.value)} placeholder="E.g. Poha + Tea" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)] focus:border-[var(--brand-accent)] text-[var(--text-primary)] disabled:opacity-60" />
         </div>
         <div className="space-y-1">
-          <Label className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Time</Label>
-          <input disabled={readOnly} value={breakfastTime} onChange={e => setBreakfastTime(e.target.value)} type="time" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)]/50 text-[var(--text-primary)] disabled:opacity-60" />
-        </div>
-
-        <div className="col-span-2 text-xs font-black uppercase tracking-wider text-[var(--brand-accent)] mt-2">🍛 Lunch</div>
-        <div className="space-y-1">
-          <Label className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Menu</Label>
-          <input disabled={readOnly} value={lunchMenu} onChange={e => setLunchMenu(e.target.value)} placeholder="E.g. Rajma Chawal" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)]/50 text-[var(--text-primary)] disabled:opacity-60" />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Time</Label>
-          <input disabled={readOnly} value={lunchTime} onChange={e => setLunchTime(e.target.value)} type="time" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)]/50 text-[var(--text-primary)] disabled:opacity-60" />
+          <Label htmlFor="breakfast-time" className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Time</Label>
+          <input id="breakfast-time" aria-label="Breakfast Time" disabled={readOnly} value={breakfastTime} onChange={e => setBreakfastTime(e.target.value)} type="time" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)] focus:border-[var(--brand-accent)] text-[var(--text-primary)] disabled:opacity-60" />
         </div>
 
-        <div className="col-span-2 text-xs font-black uppercase tracking-wider text-[var(--brand-accent)] mt-2">🍽 Dinner</div>
+        <div className="col-span-1 sm:col-span-2 text-xs font-black uppercase tracking-wider text-[var(--brand-accent)] mt-2">🍛 Lunch</div>
         <div className="space-y-1">
-          <Label className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Menu</Label>
-          <input disabled={readOnly} value={dinnerMenu} onChange={e => setDinnerMenu(e.target.value)} placeholder="E.g. Paneer Butter Masala" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)]/50 text-[var(--text-primary)] disabled:opacity-60" />
+          <Label htmlFor="lunch-menu" className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Menu</Label>
+          <input id="lunch-menu" aria-label="Lunch Menu" disabled={readOnly} value={lunchMenu} onChange={e => setLunchMenu(e.target.value)} placeholder="E.g. Rajma Chawal" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)] focus:border-[var(--brand-accent)] text-[var(--text-primary)] disabled:opacity-60" />
         </div>
         <div className="space-y-1">
-          <Label className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Time</Label>
-          <input disabled={readOnly} value={dinnerTime} onChange={e => setDinnerTime(e.target.value)} type="time" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)]/50 text-[var(--text-primary)] disabled:opacity-60" />
+          <Label htmlFor="lunch-time" className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Time</Label>
+          <input id="lunch-time" aria-label="Lunch Time" disabled={readOnly} value={lunchTime} onChange={e => setLunchTime(e.target.value)} type="time" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)] focus:border-[var(--brand-accent)] text-[var(--text-primary)] disabled:opacity-60" />
+        </div>
+
+        <div className="col-span-1 sm:col-span-2 text-xs font-black uppercase tracking-wider text-[var(--brand-accent)] mt-2">🍽 Dinner</div>
+        <div className="space-y-1">
+          <Label htmlFor="dinner-menu" className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Menu</Label>
+          <input id="dinner-menu" aria-label="Dinner Menu" disabled={readOnly} value={dinnerMenu} onChange={e => setDinnerMenu(e.target.value)} placeholder="E.g. Paneer Butter Masala" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)] focus:border-[var(--brand-accent)] text-[var(--text-primary)] disabled:opacity-60" />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="dinner-time" className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Time</Label>
+          <input id="dinner-time" aria-label="Dinner Time" disabled={readOnly} value={dinnerTime} onChange={e => setDinnerTime(e.target.value)} type="time" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)] focus:border-[var(--brand-accent)] text-[var(--text-primary)] disabled:opacity-60" />
         </div>
         
-        <div className="col-span-2 border-t border-[var(--border-subtle)] my-2"></div>
+        <div className="col-span-1 sm:col-span-2 border-t border-[var(--border-subtle)] my-2"></div>
 
         <div className="space-y-1">
-          <Label className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Expected Residents</Label>
-          <input disabled={readOnly} value={expectedPeople} onChange={e => setExpectedPeople(e.target.value)} type="number" placeholder="50" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)]/50 text-[var(--text-primary)] disabled:opacity-60" />
+          <Label htmlFor="expected-residents" className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Expected Residents</Label>
+          <input id="expected-residents" aria-label="Expected Residents" disabled={readOnly} value={expectedPeople} onChange={e => setExpectedPeople(e.target.value)} type="number" placeholder="50" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)] focus:border-[var(--brand-accent)] text-[var(--text-primary)] disabled:opacity-60" />
         </div>
         <div className="space-y-1">
-          <Label className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Notes (Optional)</Label>
-          <input disabled={readOnly} value={notes} onChange={e => setNotes(e.target.value)} placeholder="E.g. Less spicy" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)]/50 text-[var(--text-primary)] disabled:opacity-60" />
+          <Label htmlFor="menu-notes" className="text-[9px] uppercase tracking-wider font-black text-[var(--text-muted)]">Notes (Optional)</Label>
+          <input id="menu-notes" aria-label="Notes" disabled={readOnly} value={notes} onChange={e => setNotes(e.target.value)} placeholder="E.g. Less spicy" className="w-full h-9 px-3 rounded-lg text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)] focus:border-[var(--brand-accent)] text-[var(--text-primary)] disabled:opacity-60" />
         </div>
       </div>
 
       <div className="flex flex-wrap gap-3 pt-3 border-t border-[var(--border-subtle)]">
-        {isSaving ? (
-          <GlowButton disabled variant="outline" className="w-full h-9 text-xs rounded-xl border-[var(--border-strong)] bg-[var(--surface-secondary)]">Saving...</GlowButton>
-        ) : (
+        {!isPublished && !isDraft && (
           <>
-            {!isPublished && !isDraft && (
-              <>
-                <GlowButton onClick={handleSaveDraft} variant="outline" className="flex-1 h-9 text-xs rounded-xl border-[var(--border-strong)] bg-[var(--surface-primary)] hover:bg-[var(--surface-secondary)]">Save Draft</GlowButton>
-                <GlowButton onClick={handlePublish} className="flex-1 h-9 text-xs rounded-xl glow-primary">Publish Menu</GlowButton>
-              </>
-            )}
-            {isDraft && (
-              <>
-                <GlowButton onClick={handleUpdate} variant="outline" className="flex-1 h-9 text-xs rounded-xl border-[var(--border-strong)] bg-[var(--surface-primary)] hover:bg-[var(--surface-secondary)]">Update Draft</GlowButton>
-                <GlowButton onClick={handlePublish} className="flex-1 h-9 text-xs rounded-xl glow-primary">Publish Menu</GlowButton>
-                <GlowButton onClick={handleDelete} variant="outline" className="h-9 text-xs rounded-xl border-red-500/20 text-red-500 bg-red-500/5 hover:bg-red-500/10">Delete Draft</GlowButton>
-              </>
-            )}
-            {isPublished && (
-              <GlowButton onClick={handleUpdate} variant="outline" className="flex-1 h-9 text-xs rounded-xl border-[var(--border-strong)] bg-[var(--surface-primary)] hover:bg-[var(--surface-secondary)]">Update Menu</GlowButton>
-            )}
+            <VengeanceButton onClick={handleSaveDraft} variant="outline" size="sm" isLoading={isSaving} className="flex-1">
+              Save Draft
+            </VengeanceButton>
+            <VengeanceButton onClick={handlePublish} variant="primary" size="sm" isLoading={isSaving} className="flex-1">
+              Publish Menu
+            </VengeanceButton>
           </>
         )}
+        {isDraft && (
+          <>
+            <VengeanceButton onClick={handleUpdate} variant="outline" size="sm" isLoading={isSaving} className="flex-1">
+              Update Draft
+            </VengeanceButton>
+            <VengeanceButton onClick={handlePublish} variant="primary" size="sm" isLoading={isSaving} className="flex-1">
+              Publish Menu
+            </VengeanceButton>
+            <VengeanceButton onClick={handleDelete} variant="danger" size="sm" isLoading={isSaving}>
+              Delete Draft
+            </VengeanceButton>
+          </>
+        )}
+        {isPublished && (
+          <VengeanceButton onClick={handleUpdate} variant="outline" size="sm" isLoading={isSaving} className="flex-1">
+            Update Menu
+          </VengeanceButton>
+        )}
       </div>
-    </GlassCard>
+    </SkiperSpotlightCard>
   );
 }
 
@@ -426,9 +477,11 @@ export default function OwnerDashboard() {
 
   const totalResidents = stats?.predictedMeals ?? 0;
   const respondedCount = Math.floor((stats?.totalMealsToday ?? 0) * 0.6);
-  const estimatedSavings = wasteCost ? Math.max(0, ((stats?.predictedMeals ?? 0) - (stats?.leftoverMeals ?? 0)) * wasteCost.costPerMeal) : 0;
-  const heatmapDays = trends?.slice(-7) ?? [];
-  const actionSuggestion = suggestions?.suggestions.find(s => s.type === "warning") ?? suggestions?.suggestions[0];
+  const estimatedSavings = wasteCost?.costPerMeal ? Math.max(0, ((stats?.predictedMeals ?? 0) - (stats?.leftoverMeals ?? 0)) * wasteCost.costPerMeal) : 0;
+  const heatmapDays = Array.isArray(trends) ? trends.slice(-7) : [];
+  const actionSuggestion = Array.isArray(suggestions?.suggestions)
+    ? suggestions.suggestions.find((s: any) => s.type === "warning") ?? suggestions.suggestions[0]
+    : null;
 
   const [weekSchedule, setWeekSchedule] = useState<Record<string, { lunch: string; dinner: string }>>({
     Monday: { lunch: "", dinner: "" },
@@ -482,10 +535,16 @@ export default function OwnerDashboard() {
                 <span>{suggestions.weatherNote}</span>
               </div>
             )}
-            <GlowButton variant="outline" className="gap-2 rounded-xl h-10 border-[var(--border-strong)] bg-[var(--surface-primary)]" onClick={handleVoiceSummary} disabled={speaking}>
+            <VengeanceButton
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={handleVoiceSummary}
+              disabled={speaking}
+            >
               {speaking ? <VolumeX size={14} className="animate-pulse" /> : <Volume2 size={14} />}
-              <span className="text-xs font-bold">{speaking ? "Speaking..." : "Read Summary"}</span>
-            </GlowButton>
+              <span>{speaking ? "Speaking..." : "Read Summary"}</span>
+            </VengeanceButton>
           </div>
         }
       />
@@ -508,43 +567,44 @@ export default function OwnerDashboard() {
         <DashboardCard
           title="Meals Today"
           value={statsLoading ? <PremiumSkeleton className="h-8 w-16" /> : <AnimatedNumber value={stats?.totalMealsToday ?? 0} />}
-          delta={statsLoading ? undefined : "Active"}
+          delta={statsLoading ? undefined : "Live Count"}
           deltaType="success"
-          subtext="Prepared target"
+          subtext="Actual prepared headcount"
           icon={Utensils}
         />
         <DashboardCard
           title="Predicted Need"
           value={statsLoading ? <PremiumSkeleton className="h-8 w-16" /> : <AnimatedNumber value={stats?.predictedMeals ?? 0} />}
-          delta={statsLoading ? undefined : "Optimized"}
+          delta={statsLoading ? undefined : "AI Forecast"}
           deltaType="neutral"
-          subtext="AI smart target"
+          subtext="Calculated buffer model"
           icon={Brain}
         />
         <DashboardCard
           title="Surplus Leftover"
           value={statsLoading ? <PremiumSkeleton className="h-8 w-16" /> : <AnimatedNumber value={stats?.leftoverMeals ?? 0} />}
-          delta={statsLoading ? undefined : stats?.leftoverMeals && stats.leftoverMeals >= 10 ? "Alert" : "Confirmed"}
+          delta={statsLoading ? undefined : stats?.leftoverMeals && stats.leftoverMeals >= 10 ? "Surplus Alert" : "Logged Surplus"}
           deltaType={stats?.leftoverMeals && stats.leftoverMeals >= 10 ? "warning" : "success"}
-          subtext="Overproduction leftover"
+          subtext="Unserved excess portions"
           icon={AlertTriangle}
         />
-        <PremiumCard className="flex flex-col justify-between border-[var(--brand-accent)]/20 shadow-sm bg-[var(--brand-accent)]/5">
+        <SkiperSpotlightCard className="flex flex-col justify-between border-[var(--brand-accent)]/20 shadow-sm bg-[var(--brand-accent)]/5 rounded-2xl">
           <div className="relative z-10">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black uppercase tracking-widest text-[var(--brand-accent)]">Eco Performance</span>
+              <span className="text-[9px] font-bold text-[var(--brand-accent)] bg-[var(--brand-accent)]/10 px-2 py-0.5 rounded-full">Calculated</span>
             </div>
             <div className="text-4xl font-black tracking-tight text-[var(--text-primary)] mt-3">
               {greenLoading ? <PremiumSkeleton className="h-10 w-24" /> : <AnimatedNumber value={greenScore?.score ?? 0} suffix="%" />}
             </div>
-            <p className="text-[10px] text-[var(--text-secondary)] font-bold uppercase mt-2">Green Score</p>
+            <p className="text-[10px] text-[var(--text-secondary)] font-bold uppercase mt-2">Green Score Index</p>
           </div>
-        </PremiumCard>
+        </SkiperSpotlightCard>
       </div>
 
       {/* Production Dial + Savings + Attendance */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <GlassCard className="flex flex-col justify-between p-6">
+        <SkiperSpotlightCard className="flex flex-col justify-between p-6 rounded-2xl">
           <div className="mb-4">
             <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text-muted)]">Production Dial</h3>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">Prepared vs AI predicted target</p>
@@ -556,9 +616,9 @@ export default function OwnerDashboard() {
               max={Math.max((stats?.predictedMeals ?? 0) * 1.2, 10)}
             />
           </div>
-        </GlassCard>
+        </SkiperSpotlightCard>
 
-        <GlassCard className="flex flex-col justify-between overflow-hidden p-6">
+        <SkiperSpotlightCard className="flex flex-col justify-between overflow-hidden p-6 rounded-2xl">
           <div className="mb-4">
             <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text-muted)]">Estimated Savings</h3>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">Prevented loss in monetary value</p>
@@ -573,9 +633,9 @@ export default function OwnerDashboard() {
             <span className="text-[var(--text-muted)] font-medium">Surplus cost loss</span>
             <span className="font-bold text-[var(--status-danger)]">₹{wasteCost ? Math.max(0, (stats?.leftoverMeals ?? 0) * wasteCost.costPerMeal) : 0} lost</span>
           </div>
-        </GlassCard>
+        </SkiperSpotlightCard>
 
-        <GlassCard className="flex flex-col justify-between p-6">
+        <SkiperSpotlightCard className="flex flex-col justify-between p-6 rounded-2xl">
           <div className="mb-4">
             <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text-muted)]">Live Attendance</h3>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">Resident check-in response rate</p>
@@ -585,12 +645,18 @@ export default function OwnerDashboard() {
             <div className="flex-1 space-y-2">
               <div className="flex justify-between text-xs font-semibold"><span className="text-[var(--text-muted)]">Confirmed</span><span className="font-bold text-[var(--brand-accent)]">{respondedCount}</span></div>
               <div className="flex justify-between text-xs font-semibold"><span className="text-[var(--text-muted)]">Expected</span><span className="font-bold text-[var(--text-primary)]">{stats?.predictedMeals ?? 0}</span></div>
-              <GlowButton size="sm" variant="outline" className="w-full rounded-xl text-xs h-9 border-[var(--border-strong)] bg-[var(--surface-primary)] mt-2" disabled={nudgeSent} onClick={() => { setNudgeSent(true); toast.success("📲 Reminder sent to all residents!"); setTimeout(() => setNudgeSent(false), 10000); }}>
+              <VengeanceButton
+                size="sm"
+                variant="outline"
+                className="w-full mt-2"
+                disabled={nudgeSent}
+                onClick={() => { setNudgeSent(true); toast.success("📲 Reminder sent to all residents!"); setTimeout(() => setNudgeSent(false), 10000); }}
+              >
                 {nudgeSent ? "✅ Sent" : "📲 Nudge All"}
-              </GlowButton>
+              </VengeanceButton>
             </div>
           </div>
-        </GlassCard>
+        </SkiperSpotlightCard>
       </div>
 
       {/* Asymmetrical Dashboard Workspace */}
@@ -613,12 +679,14 @@ export default function OwnerDashboard() {
               </div>
               <div className="flex items-center gap-2">
                 <span className={`text-[9px] font-black uppercase tracking-wider transition-opacity ${scheduleSaving ? "opacity-100 text-[var(--text-muted)]" : "opacity-0"}`}>Saving...</span>
-                <GlowButton size="sm" variant="outline" className="h-8 rounded-lg text-[10px] font-bold border-[var(--border-strong)] bg-[var(--surface-primary)]" onClick={copyLastWeek}>Copy Last Week</GlowButton>
+                <VengeanceButton size="sm" variant="outline" onClick={copyLastWeek}>
+                  Copy Last Week
+                </VengeanceButton>
               </div>
             </div>
             
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse min-w-[500px]">
                 <thead>
                   <tr className="bg-[var(--surface-primary)] border-b border-[var(--border-strong)] text-[10px] font-black uppercase tracking-wider text-[var(--text-muted)]">
                     <th className="p-4 w-32 border-r border-[var(--border-subtle)]">Day</th>
@@ -823,7 +891,7 @@ function MealCard({ meal, onReport, onNotify, queryClient, onUpdate }: {
   const isCompleted = meal.status === "completed";
 
   return (
-    <div className="p-4 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-primary)] hover:bg-[var(--surface-secondary)] transition-colors animate-slide-up" data-testid={`card-meal-${meal.id}`}>
+    <SkiperSpotlightCard className="p-4 rounded-2xl animate-slide-up" data-testid={`card-meal-${meal.id}`}>
       <div className="flex justify-between items-start mb-3">
         <div>
           <p className="font-bold text-sm text-[var(--text-primary)]">{meal.menu}</p>
@@ -831,7 +899,10 @@ function MealCard({ meal, onReport, onNotify, queryClient, onUpdate }: {
             AI Target: <span className="text-[var(--text-primary)]">{meal.predictedMeals ?? "—"}</span> · Expected: <span className="text-[var(--text-primary)]">{meal.expectedPeople}</span>
           </p>
         </div>
-        <StatusBadge status={meal.status === "served" ? "Processing" : meal.status === "completed" ? "Confirmed" : "Active"} />
+        <VengeanceStatusBadge
+          status={meal.status === "served" ? "Processing" : meal.status === "completed" ? "Confirmed" : "Active"}
+          type={meal.status === "completed" ? "success" : meal.status === "served" ? "warning" : "info"}
+        />
       </div>
       {!isCompleted && (
         <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
@@ -857,13 +928,29 @@ function MealCard({ meal, onReport, onNotify, queryClient, onUpdate }: {
             </div>
           )}
           <div className="flex gap-2">
-            <GlowButton size="sm" variant="outline" className="flex-1 rounded-xl text-xs h-9 border-[var(--border-strong)] bg-[var(--surface-primary)]" onClick={handleReport} disabled={onReport.isPending}>Save Log</GlowButton>
-            <GlowButton size="sm" className="flex-1 rounded-xl text-xs h-9 glow-primary" onClick={handleNotify} disabled={onNotify.isPending || !meal.leftoverMeals || meal.ngoNotified}>
+            <VengeanceButton
+              size="sm"
+              variant="outline"
+              className="flex-1"
+              onClick={handleReport}
+              disabled={onReport.isPending}
+              isLoading={onReport.isPending}
+            >
+              Save Log
+            </VengeanceButton>
+            <VengeanceButton
+              size="sm"
+              variant="primary"
+              className="flex-1"
+              onClick={handleNotify}
+              disabled={onNotify.isPending || !meal.leftoverMeals || meal.ngoNotified}
+              isLoading={onNotify.isPending}
+            >
               {meal.ngoNotified ? "Notified" : "Notify NGO"}
-            </GlowButton>
+            </VengeanceButton>
           </div>
         </div>
       )}
-    </div>
+    </SkiperSpotlightCard>
   );
 }

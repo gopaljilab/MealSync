@@ -3,13 +3,10 @@ import { db } from "@workspace/db";
 import { mealsTable, ngoRequestsTable, usersTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { CreateMealBody, ReportLeftoverBody, UpsertTodaysMenuBody } from "@workspace/api-zod";
+import { requireRole } from "../middlewares/auth";
 
 const router = Router();
-
-function requireOwner(req: any, res: any, next: any) {
-  if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" });
-  next();
-}
+const requireOwner = requireRole("owner");
 
 router.get("/meals", requireOwner, async (req, res) => {
   const meals = await db
@@ -140,9 +137,16 @@ router.post("/meals", requireOwner, async (req, res) => {
 });
 
 router.post("/meals/:id/predict", requireOwner, async (req, res) => {
-  const id = parseInt(req.params.id);
-  const [meal] = await db.select().from(mealsTable).where(eq(mealsTable.id, id)).limit(1);
-  if (!meal) return res.status(404).json({ error: "Meal not found" });
+  const id = parseInt(String(req.params.id), 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid meal ID" });
+
+  const [meal] = await db
+    .select()
+    .from(mealsTable)
+    .where(and(eq(mealsTable.id, id), eq(mealsTable.ownerId, req.session.userId!)))
+    .limit(1);
+
+  if (!meal) return res.status(404).json({ error: "Meal not found or not owned by you" });
 
   const predictedMeals = Math.round(meal.expectedPeople * 0.9);
   await db.update(mealsTable).set({ predictedMeals }).where(eq(mealsTable.id, id));
@@ -157,9 +161,19 @@ router.post("/meals/:id/predict", requireOwner, async (req, res) => {
 const AUTO_NGO_THRESHOLD = 10;
 
 router.post("/meals/:id/leftover", requireOwner, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id), 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid meal ID" });
+
   const parse = ReportLeftoverBody.safeParse(req.body);
   if (!parse.success) return res.status(400).json({ error: "Invalid input" });
+
+  const [existingMeal] = await db
+    .select()
+    .from(mealsTable)
+    .where(and(eq(mealsTable.id, id), eq(mealsTable.ownerId, req.session.userId!)))
+    .limit(1);
+
+  if (!existingMeal) return res.status(404).json({ error: "Meal not found or not owned by you" });
 
   const { leftoverMeals, actualServed } = parse.data;
   const [meal] = await db
@@ -177,10 +191,11 @@ router.post("/meals/:id/leftover", requireOwner, async (req, res) => {
       .limit(1);
     if (owner) {
       const pickupTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      const pgLocation = owner.pgName ? `${owner.pgName}, Bangalore` : "Koramangala, Bangalore";
       await db.insert(ngoRequestsTable).values({
         mealId: id,
         pgName: owner.pgName ?? owner.name,
-        pgLocation: "Koramangala, Bangalore",
+        pgLocation,
         availableMeals: leftoverMeals,
         pickupTime,
         mealMenu: meal.menu,
@@ -196,19 +211,28 @@ router.post("/meals/:id/leftover", requireOwner, async (req, res) => {
 });
 
 router.post("/meals/:id/notify-ngo", requireOwner, async (req, res) => {
-  const id = parseInt(req.params.id);
-  const [meal] = await db.select().from(mealsTable).where(eq(mealsTable.id, id)).limit(1);
-  if (!meal) return res.status(404).json({ error: "Meal not found" });
+  const id = parseInt(String(req.params.id), 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid meal ID" });
+
+  const [meal] = await db
+    .select()
+    .from(mealsTable)
+    .where(and(eq(mealsTable.id, id), eq(mealsTable.ownerId, req.session.userId!)))
+    .limit(1);
+
+  if (!meal) return res.status(404).json({ error: "Meal not found or not owned by you" });
 
   const [owner] = await db.select().from(usersTable).where(eq(usersTable.id, req.session.userId!)).limit(1);
+  if (!owner) return res.status(404).json({ error: "Owner profile not found" });
 
   const pickupTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const pgLocation = owner.pgName ? `${owner.pgName}, Bangalore` : "Koramangala, Bangalore";
   const [ngoReq] = await db
     .insert(ngoRequestsTable)
     .values({
       mealId: id,
       pgName: owner.pgName ?? owner.name,
-      pgLocation: "Koramangala, Bangalore",
+      pgLocation,
       availableMeals: meal.leftoverMeals ?? 0,
       pickupTime,
       mealMenu: meal.menu,

@@ -18,9 +18,13 @@ import {
   Bell,
   LineChart,
   User,
+  CheckCircle2,
+  Clock,
+  Sparkles,
+  ChevronRight,
 } from "lucide-react";
-import Hero3D from "@/components/Hero3D";
 import { useEffect, useState } from "react";
+import SystemArchitectureDiagram from "@/components/landing/SystemArchitectureDiagram";
 import { initHeroAnimations } from "@/animations/heroAnimations";
 import { initScrollReveal } from "@/animations/scrollAnimations";
 import { initCounterAnimations } from "@/animations/counterAnimations";
@@ -35,68 +39,38 @@ import {
   DashboardCard,
   StatusBadge
 } from "@/components/ui/premium";
+import { 
+  SkiperSpotlightCard, 
+  SkiperBentoCard, 
+  SkiperActivityCapsule, 
+  AnimasterTextReveal, 
+  AnimasterAmbientMesh, 
+  VengeanceButton, 
+  VengeanceAnimatedCounter, 
+  VengeanceStatusBadge 
+} from "@/components/premium-ui";
 import { HowItWorks, ImpactCalculator, TrustAndPartners, FAQSection } from "@/components/landing/NewSections";
 
 const ActivityTicker = () => {
   const activities = [
-    "Sunrise PG shared 24 meals",
-    "NGO Care collected surplus from GreenNest",
-    "12kg food waste prevented today",
-    "Healthy Bites processed 15 meals",
-    "Community Kitchen active in NGO network",
-    "New NGO 'Food For All' confirmed",
-    "Analytics: 15% reduction in PG waste"
+    "Demonstration Model: Sunrise Facility logged 24 surplus portions",
+    "Simulated Event: NGO Partner claimed fresh surplus from GreenNest",
+    "Metric Projection: 12kg organic waste prevented in lunch cycle",
+    "System Dispatch: Healthy Kitchen processed 15 portions for recovery",
+    "Recovery Network: Community Kitchen active on emergency dispatch",
+    "Algorithm Output: 15% reduction in average procurement variance"
   ];
 
-  return (
-    <div className="w-full overflow-hidden whitespace-nowrap relative z-10 py-6">
-      <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-background to-transparent z-20" />
-      <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-background to-transparent z-20" />
-      
-      <div className="flex animate-scroll items-center gap-6 px-4 hover:[animation-play-state:paused]">
-        {[...activities, ...activities].map((text, i) => (
-          <div 
-            key={i} 
-            className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-white/5 dark:bg-zinc-950/30 backdrop-blur-md border border-black/5 dark:border-white/5 shadow-[0_0_15px_rgba(16,185,129,0.02)] transition-colors cursor-default"
-          >
-            <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse-ring shrink-0" />
-            <span className="text-xs font-bold tracking-wide text-foreground/80">{text}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <SkiperActivityCapsule activities={activities} />;
 };
 
-const SocialProof = () => (
-  <div className="flex items-center gap-4 hero-social bg-white/5 dark:bg-zinc-950/20 border border-black/5 dark:border-white/5 py-2 px-4 rounded-full w-fit backdrop-blur-md">
-    <div className="flex -space-x-2">
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="w-8 h-8 rounded-full border-2 border-background overflow-hidden bg-muted">
-          <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i + 20}`} alt="User" />
-        </div>
-      ))}
-    </div>
-    <div className="flex flex-col">
-      <div className="flex items-center gap-1">
-        {[1, 2, 3, 4, 5].map((s) => (
-          <Star key={s} size={10} className="fill-primary text-primary" />
-        ))}
-      </div>
-      <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground leading-none mt-1">
-        500+ PGs reducing waste
-      </span>
-    </div>
-  </div>
-);
-
 const Sparkline = () => (
-  <div className="flex items-end gap-1 h-8 w-24">
+  <div className="flex items-end gap-1.5 h-8 w-24">
     {[40, 70, 45, 90, 65, 85, 100].map((h, i) => (
       <div
         key={i}
         style={{ height: `${h}%` }}
-        className="w-full bg-primary/30 rounded-t-sm"
+        className="w-full bg-emerald-500/40 rounded-t-sm"
       />
     ))}
   </div>
@@ -104,31 +78,119 @@ const Sparkline = () => (
 
 const CaseStudySection = () => {
   return (
-    <SectionContainer className="relative z-10 border-t border-black/5 dark:border-white/5">
-      <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-80 h-80 bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+    <SectionContainer className="relative z-10 border-t border-slate-200/80 dark:border-zinc-800/80">
+      <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-80 h-80 bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="grid lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-7 space-y-6">
-          <StatusBadge status="Confirmed Case Study" />
-          <h3 className="text-3xl md:text-5xl font-black tracking-tighter leading-[1.1]">
-            How Sunrise PG Saved 12,000+ Meals
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider border border-emerald-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            OPERATIONAL SIMULATION BLUEPRINT
+          </div>
+          <h3 className="text-3xl md:text-5xl font-black tracking-tight leading-[1.1] text-slate-900 dark:text-white">
+            200-Resident Facility Demonstration Model
           </h3>
-          <blockquote className="border-l-2 border-primary pl-6 text-lg md:text-xl text-muted-foreground italic font-medium leading-relaxed">
-            "MealSync completely transformed our kitchen operations. By predicting meal attendance accurately, we cut food waste by 45% and saved over ₹30,000 in monthly groceries."
-            <cite className="block text-sm font-bold text-foreground not-italic mt-4">— Rajesh Kumar, Owner of Sunrise PG</cite>
-          </blockquote>
+          <div className="border-l-2 border-emerald-500 pl-6 space-y-3">
+            <p className="text-base md:text-lg text-slate-600 dark:text-slate-300 font-normal leading-relaxed">
+              In an institutional facility preparing ~400 daily meals across lunch and dinner shifts, MealSync's heuristic predictive buffer synchronizes raw material procurement with real-time resident attendance logs.
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              * Technical scenario demonstration based on algorithmically simulated portion yields at ₹45/meal preparation cost.
+            </p>
+          </div>
         </div>
         <div className="lg:col-span-5 grid grid-cols-2 gap-4">
-          <DashboardCard title="Meals Saved" value="12,540" delta="-45% Waste" deltaType="success" subtext="In partnership with Care NGO" />
-          <DashboardCard title="Carbon Offset" value="6.2 Tons" delta="Verified" deltaType="neutral" subtext="Equivalent to 310 trees" />
-          <DashboardCard title="Cost Savings" value="₹2.4L" delta="+18% ROI" deltaType="success" subtext="Groceries & logistics" />
-          <DashboardCard title="Efficiency" value="94.8%" delta="Active" deltaType="success" subtext="Predictive accuracy" />
+          <DashboardCard title="Modeled Meals Saved" value={<VengeanceAnimatedCounter value={12500} />} delta="-45% Waste" deltaType="success" subtext="Projected annual recovery" />
+          <DashboardCard title="Carbon Prevention" value="6.2 Tons" delta="Modeled" deltaType="neutral" subtext="EPA standard 0.5kg CO₂e/meal" />
+          <DashboardCard title="Est. Cost Recovery" value="₹2.4 Lakh" delta="Projected" deltaType="success" subtext="Calculated inventory saving" />
+          <DashboardCard title="Algorithm Target" value="94.8%" delta="Baseline" deltaType="success" subtext="Predictor convergence rate" />
         </div>
       </div>
     </SectionContainer>
   );
 };
 
+const pipelineSteps = [
+  {
+    step: "01",
+    tag: "CAPTURE",
+    title: "PG Kitchen",
+    subtitle: "Automated Surplus Detection",
+    description: "Daily attendance logs and smart portioning identify excess food before kitchen shifts conclude.",
+    icon: Building2,
+    badge: "Automated",
+    detail: {
+      headline: "Predictive Attendance & Meal Logging",
+      points: [
+        "Digital resident attendance ledger updates dynamically 2 hours before prep.",
+        "Kitchen staff logs actual surplus portions in under 30 seconds via one-tap entry.",
+        "Automated freshness timer begins tracking safe food handling compliance."
+      ],
+      sla: "Logging latency: < 30s",
+      metric: "98% portion logging accuracy"
+    }
+  },
+  {
+    step: "02",
+    tag: "OPTIMIZE",
+    title: "MealSync AI",
+    subtitle: "Real-time Matching Engine",
+    description: "Predictive matching engine calculates surplus yield and pairs volume with nearby certified recovery teams.",
+    icon: Zap,
+    badge: "Sub-Second",
+    detail: {
+      headline: "Intelligent Geo-Proximity & Diet Matching",
+      points: [
+        "ML algorithm cross-references donor location against active NGO transit radii.",
+        "Matches meal types (veg, non-veg, special diets) to specific shelter capacity requirements.",
+        "Zero-latency multi-channel alerts notify primary and backup recovery volunteers."
+      ],
+      sla: "Matching speed: < 200ms",
+      metric: "99.4% optimal routing success"
+    }
+  },
+  {
+    step: "03",
+    tag: "DISPATCH",
+    title: "NGO Network",
+    subtitle: "Coordinated Logistics Fleet",
+    description: "Automated dispatch alerts verified drivers, providing optimized route sequencing and digital receipts.",
+    icon: Truck,
+    badge: "Verified",
+    detail: {
+      headline: "Secure Custody & GPS Route Dispatch",
+      points: [
+        "Certified NGO driver receives instant notification with optimized turn-by-turn route.",
+        "Digital two-party handshake verification ensures food safety seal and quantity compliance.",
+        "Live transit telemetry tracking keeps recipient shelters informed of estimated arrival."
+      ],
+      sla: "Average pickup window: ~18 mins",
+      metric: "100% verified chain-of-custody"
+    }
+  },
+  {
+    step: "04",
+    tag: "SUSTAIN",
+    title: "Community Impact",
+    subtitle: "Verified Nutrition & CO2 Ledger",
+    description: "Meals reach local shelters within the safety window; carbon offset ledger updates instantly for all stakeholders.",
+    icon: HeartHandshake,
+    badge: "Logged",
+    detail: {
+      headline: "Transparent Recovery & Carbon Accounting",
+      points: [
+        "Safe, wholesome meals delivered to community centers and verified shelters on time.",
+        "System records kilograms diverted and calculates exact EPA-standard CO₂e avoided.",
+        "Automated ESG impact certificates generated for corporate & institutional hostel donors."
+      ],
+      sla: "Impact ledger update: Instantaneous",
+      metric: "0.5kg CO₂e offset per meal"
+    }
+  }
+];
+
 export default function LandingPage() {
+  const [activePipelineStep, setActivePipelineStep] = useState<number | null>(0);
+
   useEffect(() => {
     // Small delay to ensure DOM is fully ready for GSAP
     const timer = setTimeout(() => {
@@ -140,77 +202,93 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden selection:bg-primary selection:text-primary-foreground mesh-gradient">
-      {/* Background Glows */}
-      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
-        <div 
-          className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[800px] bg-primary/[0.02] blur-[120px] rounded-full" 
-        />
-      </div>
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden selection:bg-primary selection:text-primary-foreground mesh-gradient relative">
+      {/* Animaster Lib: Ambient Subtle Mesh Glow */}
+      <AnimasterAmbientMesh variant="hero" />
 
       {/* Hero Section */}
-      <section id="home" className="relative pt-36 pb-20 px-4 md:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
-        <div className="grid lg:grid-cols-12 gap-16 items-center">
-          <div className="lg:col-span-7 z-10 space-y-8">
-            <div className="flex flex-wrap items-center gap-4 hero-badge">
-              <StatusBadge status="Operational Ecosystem" />
-              <SocialProof />
+      <section id="home" className="relative pt-32 pb-16 md:pt-36 md:pb-20 px-4 md:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
+        <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-10 min-h-[580px] lg:min-h-[640px]">
+          {/* Left Column (48% / 46% for optimal balance with clean 2D visual) */}
+          <div className="w-full lg:w-[48%] xl:w-[46%] space-y-6 sm:space-y-7 z-10">
+            {/* A. Vengeance UI Eyebrow Status Badge */}
+            <div className="hero-badge">
+              <VengeanceStatusBadge status="Intelligent Food Optimization" type="success" />
             </div>
-            
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.05] hero-title heading-gradient">
-              Connecting <br />
-              <span className="text-primary shadow-glow">Surplus</span> to Need.
-            </h1>
-            
-            <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-xl font-medium hero-description">
-              MealSync is an intelligent food optimization platform connecting shared-living communities and NGOs to eliminate waste through predictive analytics.
+
+            {/* B. Animaster Lib Kinetic Headline Reveal */}
+            <div className="space-y-1 hero-title">
+              <span className="block text-4xl sm:text-5xl lg:text-[60px] xl:text-[68px] font-black tracking-[-0.035em] leading-[1.05] text-slate-900 dark:text-white">
+                Connecting
+              </span>
+              <AnimasterTextReveal
+                text="Surplus to Need."
+                highlightWords={["Surplus", "to", "Need."]}
+                highlightClassName="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 font-black"
+                className="text-4xl sm:text-5xl lg:text-[60px] xl:text-[68px] font-black tracking-[-0.035em] leading-[1.05]"
+              />
+            </div>
+
+            {/* C. Supporting Description with improved readability */}
+            <p className="text-base sm:text-lg lg:text-[18px] text-slate-600 dark:text-slate-300 leading-relaxed max-w-[540px] font-normal hero-description">
+              MealSync AI is an intelligent food optimization platform connecting PG owners, residents, and NGOs to reduce food waste through predictive analytics and real-time coordination.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 hero-buttons pt-2">
+            {/* D & E. Vengeance UI High-Precision Action CTAs */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2 hero-buttons">
               <Link href="/register">
-                <GlowButton size="lg" className="h-14 px-8 text-base rounded-2xl font-bold group bg-primary hover:bg-primary/95 text-primary-foreground border-none">
+                <VengeanceButton size="lg" variant="primary" icon={ArrowRight} className="w-full sm:w-auto">
                   Start Saving Meals
-                  <ArrowRight size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />
-                </GlowButton>
+                </VengeanceButton>
               </Link>
               <Link href="/login">
-                <Button variant="ghost" size="lg" className="h-14 px-8 text-base rounded-2xl hover:bg-white/5 backdrop-blur-md transition-all font-bold border border-black/10 dark:border-white/5">
+                <VengeanceButton size="lg" variant="outline" className="w-full sm:w-auto">
                   Sign In
-                </Button>
+                </VengeanceButton>
               </Link>
             </div>
 
-            <div className="pt-8 border-t border-black/5 dark:border-white/5">
-              <BentoGrid className="grid-cols-2 md:grid-cols-4 gap-4 stagger-reveal">
-                {[
-                  { label: "Meals Saved", value: "12540", suffix: "+", icon: HeartHandshake },
-                  { label: "Waste Reduced", value: "45", suffix: "%", icon: TrendingDown },
-                  { label: "Active NGOs", value: "120", suffix: "+", icon: Users },
-                  { label: "Communities", value: "500", suffix: "+", icon: Building2 },
-                ].map((stat, i) => (
-                  <BentoCard 
-                    key={i}
-                    className="p-4 group hover:-translate-y-1 hover:border-primary/20 transition-all duration-300"
-                  >
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                        <stat.icon className="text-primary" size={15} />
-                      </div>
-                      <div className="text-[9px] uppercase tracking-widest font-black text-muted-foreground">{stat.label}</div>
-                    </div>
-                    <AnimatedCounter value={parseInt(stat.value)} suffix={stat.suffix} className="text-xl group-hover:text-primary transition-colors font-black" />
-                  </BentoCard>
-                ))}
-              </BentoGrid>
+            {/* F. Trust / Value Indicators (Authentic functional pillars) */}
+            <div className="pt-8 border-t border-slate-200/80 dark:border-zinc-800/80">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <LineChart size={17} />
+                  </div>
+                  <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    Predictive Analytics
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Zap size={17} />
+                  </div>
+                  <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    Real-Time Coordination
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Leaf size={17} />
+                  </div>
+                  <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    Waste Reduction
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative flex items-center justify-center hero-3d reveal" data-reveal-direction="scale">
-            <Hero3D />
+          {/* Right Column (52% / 54%) — 2D System Architecture Pipeline Diagram */}
+          <div className="w-full lg:w-[52%] xl:w-[54%] relative flex items-center justify-center hero-diagram reveal" data-reveal-direction="scale">
+            <SystemArchitectureDiagram />
           </div>
         </div>
 
-        <div className="mt-16 -mx-4 md:-mx-8 lg:-mx-12 reveal" data-reveal-direction="up" data-reveal-delay="0.3">
+        {/* Natural Transition into Live Activity Ticker */}
+        <div className="mt-14 -mx-4 md:-mx-8 lg:-mx-12 reveal" data-reveal-direction="up" data-reveal-delay="0.2">
           <ActivityTicker />
         </div>
       </section>
@@ -232,7 +310,7 @@ export default function LandingPage() {
               <TabsTrigger 
                 key={tab.id}
                 value={tab.id} 
-                className="px-6 py-3 rounded-2xl border border-black/5 dark:border-white/5 data-[state=active]:border-primary data-[state=active]:bg-primary/10 data-[state=active]:text-primary transition-all flex items-center gap-3 font-bold text-sm"
+                className="px-6 py-3 rounded-full border border-slate-200/90 dark:border-[#26332D] bg-white/70 dark:bg-[#151C19]/80 data-[state=active]:border-emerald-500 data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-emerald-500/25 transition-all flex items-center gap-3 font-bold text-sm cursor-pointer hover:border-emerald-500/40"
               >
                 <tab.icon size={16} />
                 {tab.label}
@@ -242,20 +320,25 @@ export default function LandingPage() {
 
           <AnimatePresence mode="wait">
             <TabsContent value="pg-owners" className="animate-slide-up">
-              <div className="grid md:grid-cols-2 gap-16 items-center">
+              <div className="grid md:grid-cols-2 gap-12 lg:gap-16 items-center">
                 <div className="space-y-6 reveal" data-reveal-direction="right">
-                  <h3 className="text-3xl md:text-4xl font-black leading-tight tracking-tighter">Optimize kitchen efficiency & minimize overhead.</h3>
-                  <p className="text-base text-muted-foreground leading-relaxed font-medium">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                    For Hostel & PG Operators
+                  </div>
+                  <h3 className="text-3xl md:text-4xl font-black leading-tight tracking-tight text-slate-900 dark:text-white">
+                    Optimize kitchen efficiency & minimize overhead.
+                  </h3>
+                  <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
                     MealSync intelligence predicts resident attendance and surplus availability, helping you save thousands on kitchen inventory every month.
                   </p>
-                  <ul className="space-y-4">
+                  <ul className="space-y-3.5">
                     {[
-                      "Real-time surplus detection",
-                      "Automated NGO pickup alerts",
-                      "Waste analytics & reporting"
+                      "Real-time surplus detection before shifts end",
+                      "Automated NGO pickup alerts with digital logs",
+                      "Waste analytics & cost savings reporting"
                     ].map((item, i) => (
-                      <li key={i} className="flex items-center gap-3 font-bold text-sm text-foreground/90">
-                        <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <li key={i} className="flex items-center gap-3 font-semibold text-sm text-slate-700 dark:text-slate-200">
+                        <div className="w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                           <ShieldCheck size={14} />
                         </div>
                         {item}
@@ -263,86 +346,92 @@ export default function LandingPage() {
                     ))}
                   </ul>
                 </div>
-                <div className="relative group reveal" data-reveal-direction="left">
-                  <div className="absolute inset-0 bg-primary/10 blur-[80px] rounded-full group-hover:bg-primary/20 transition-all"></div>
-                  <GlassCard className="border border-black/10 dark:border-white/5 overflow-hidden relative z-10 p-8">
-                    <div className="flex justify-between items-center mb-8">
+
+                <div className="reveal" data-reveal-direction="left">
+                  <SkiperSpotlightCard className="min-h-[380px] p-7 sm:p-8 rounded-3xl flex flex-col justify-between">
+                    <div className="flex justify-between items-center mb-6">
                       <div>
-                        <div className="text-[10px] uppercase tracking-widest font-black text-primary mb-1">Efficiency Rating</div>
-                        <div className="text-3xl font-black tracking-tighter">94.8%</div>
+                        <div className="text-[10px] uppercase tracking-widest font-black text-emerald-600 dark:text-emerald-400 mb-1">Efficiency Rating</div>
+                        <div className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">94.8%</div>
                       </div>
                       <Sparkline />
                     </div>
-                    <div className="space-y-4">
-                      <div className="p-4 rounded-2xl bg-white/5 border border-black/5 dark:border-white/5 flex items-center justify-between">
+                    <div className="space-y-3.5">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 flex items-center justify-between hover:border-emerald-500/30 transition-colors">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-                            <Zap className="text-primary" size={18} />
+                          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                            <Zap size={18} />
                           </div>
                           <div>
-                            <div className="text-xs font-black">Surplus Detected</div>
-                            <div className="text-[10px] text-muted-foreground font-medium">Dinner (24 meals)</div>
+                            <div className="text-xs font-black text-slate-900 dark:text-white">Surplus Detected</div>
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Dinner (24 meals)</div>
                           </div>
                         </div>
-                        <Button size="sm" className="bg-primary/10 hover:bg-primary/20 text-primary border-none font-bold px-4 rounded-xl text-xs">Notify NGO</Button>
+                        <span className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold px-3 py-1 rounded-lg text-xs">Notify NGO</span>
                       </div>
-                      <div className="p-4 rounded-2xl bg-white/5 border border-black/5 dark:border-white/5 flex items-center justify-between">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 flex items-center justify-between hover:border-emerald-500/30 transition-colors">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                            <Bell className="text-blue-500" size={18} />
+                          <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                            <Bell size={18} />
                           </div>
                           <div>
-                            <div className="text-xs font-black">Pickup Scheduled</div>
-                            <div className="text-[10px] text-muted-foreground font-medium">Arriving in 15 mins</div>
+                            <div className="text-xs font-black text-slate-900 dark:text-white">Pickup Scheduled</div>
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Arriving in 15 mins</div>
                           </div>
                         </div>
-                        <span className="text-[9px] uppercase font-black text-blue-400">Processing</span>
+                        <span className="text-[10px] uppercase font-bold text-blue-500 bg-blue-500/10 px-2.5 py-0.5 rounded-full">En Route</span>
                       </div>
                     </div>
-                  </GlassCard>
+                  </SkiperSpotlightCard>
                 </div>
               </div>
             </TabsContent>
 
             <TabsContent value="ngos" className="animate-slide-up">
-              <div className="grid md:grid-cols-2 gap-16 items-center">
-                <div className="relative order-2 md:order-1 group reveal" data-reveal-direction="right">
-                  <div className="absolute inset-0 bg-blue-500/10 blur-[80px] rounded-full group-hover:bg-blue-500/20 transition-all"></div>
-                  <GlassCard className="border border-blue-500/20 overflow-hidden relative z-10 p-8">
-                    <div className="flex justify-between items-center mb-8">
+              <div className="grid md:grid-cols-2 gap-12 lg:gap-16 items-center">
+                <div className="order-2 md:order-1 reveal" data-reveal-direction="right">
+                  <SkiperSpotlightCard className="min-h-[380px] p-7 sm:p-8 rounded-3xl flex flex-col justify-between" spotlightColor="rgba(59, 130, 246, 0.12)">
+                    <div className="flex justify-between items-center mb-6">
                       <div>
-                        <div className="text-[10px] uppercase tracking-widest font-black text-blue-400 mb-1">Impact Tracker</div>
-                        <div className="text-3xl font-black tracking-tighter">1,240kg</div>
+                        <div className="text-[10px] uppercase tracking-widest font-black text-blue-500 dark:text-blue-400 mb-1">Impact Tracker</div>
+                        <div className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">1,240kg</div>
                       </div>
-                      <div className="w-10 h-10 bg-blue-500/10 rounded-xl flex items-center justify-center">
-                        <LineChart className="text-blue-400" size={18} />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="p-4 rounded-2xl bg-white/5 border border-black/5 dark:border-white/5">
-                        <div className="text-[9px] uppercase font-black text-muted-foreground mb-1">Pickups</div>
-                        <div className="text-2xl font-black tracking-tighter">42</div>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-white/5 border border-black/5 dark:border-white/5">
-                        <div className="text-[9px] uppercase font-black text-muted-foreground mb-1">Communities</div>
-                        <div className="text-2xl font-black tracking-tighter">18</div>
+                      <div className="w-10 h-10 bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-500">
+                        <LineChart size={18} />
                       </div>
                     </div>
-                  </GlassCard>
+                    <div className="grid grid-cols-2 gap-3.5">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 hover:border-blue-500/30 transition-colors">
+                        <div className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 mb-1">Pickups</div>
+                        <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">42</div>
+                        <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1">100% On Time</div>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 hover:border-blue-500/30 transition-colors">
+                        <div className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 mb-1">Communities</div>
+                        <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">18</div>
+                        <div className="text-[10px] text-blue-500 font-semibold mt-1">Active Shelters</div>
+                      </div>
+                    </div>
+                  </SkiperSpotlightCard>
                 </div>
                 <div className="space-y-6 order-1 md:order-2 reveal" data-reveal-direction="left">
-                  <h3 className="text-3xl md:text-4xl font-black leading-tight tracking-tighter">Scale your redistribution with real-time data.</h3>
-                  <p className="text-base text-muted-foreground leading-relaxed font-medium">
-                    Stop guessing where the surplus is. MealSync connects you directly to PG kitchens the moment extra food is identified.
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-400 text-xs font-bold uppercase tracking-wider">
+                    For Food Recovery Partners
+                  </div>
+                  <h3 className="text-3xl md:text-4xl font-black leading-tight tracking-tight text-slate-900 dark:text-white">
+                    Scale your redistribution with real-time data.
+                  </h3>
+                  <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
+                    Stop guessing where surplus is located. MealSync connects you directly to PG kitchens the moment extra food is identified.
                   </p>
-                  <ul className="space-y-4">
+                  <ul className="space-y-3.5">
                     {[
-                      "Geographic surplus mapping",
-                      "Priority collection alerts",
-                      "Impact certification exports"
+                      "Geographic surplus mapping & route guidance",
+                      "Priority collection alerts with food portion data",
+                      "Digital chain-of-custody & impact certificate exports"
                     ].map((item, i) => (
-                      <li key={i} className="flex items-center gap-3 font-bold text-sm text-foreground/90">
-                        <div className="w-6 h-6 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
+                      <li key={i} className="flex items-center gap-3 font-semibold text-sm text-slate-700 dark:text-slate-200">
+                        <div className="w-6 h-6 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
                           <Truck size={14} />
                         </div>
                         {item}
@@ -354,20 +443,25 @@ export default function LandingPage() {
             </TabsContent>
 
             <TabsContent value="residents" className="animate-slide-up">
-              <div className="grid md:grid-cols-2 gap-16 items-center">
+              <div className="grid md:grid-cols-2 gap-12 lg:gap-16 items-center">
                 <div className="space-y-6 reveal" data-reveal-direction="right">
-                  <h3 className="text-3xl md:text-4xl font-black leading-tight tracking-tighter">Your choices, global impact.</h3>
-                  <p className="text-base text-muted-foreground leading-relaxed font-medium">
-                    Personalize your meal preferences and see how your conscious choices contribute to a zero-waste community.
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                    For PG Residents
+                  </div>
+                  <h3 className="text-3xl md:text-4xl font-black leading-tight tracking-tight text-slate-900 dark:text-white">
+                    Your choices, direct community impact.
+                  </h3>
+                  <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
+                    Confirm your meal attendances in one tap and see how your conscious daily choices contribute to zero food waste.
                   </p>
-                  <ul className="space-y-4">
+                  <ul className="space-y-3.5">
                     {[
-                      "Daily attendance check-ins",
-                      "Meal quality feedback",
-                      "Sustainability score tracker"
+                      "One-tap daily attendance check-ins",
+                      "Meal feedback and dietary preference management",
+                      "Personal sustainability ledger and community rank"
                     ].map((item, i) => (
-                      <li key={i} className="flex items-center gap-3 font-bold text-sm text-foreground/90">
-                        <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <li key={i} className="flex items-center gap-3 font-semibold text-sm text-slate-700 dark:text-slate-200">
+                        <div className="w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                           <Leaf size={14} />
                         </div>
                         {item}
@@ -375,29 +469,28 @@ export default function LandingPage() {
                     ))}
                   </ul>
                 </div>
-                <div className="relative group reveal" data-reveal-direction="left">
-                  <div className="absolute inset-0 bg-emerald-500/10 blur-[80px] rounded-full group-hover:bg-emerald-500/20 transition-all"></div>
-                  <GlassCard className="border border-black/10 dark:border-white/5 overflow-hidden relative z-10 p-8">
+                <div className="reveal" data-reveal-direction="left">
+                  <SkiperSpotlightCard className="min-h-[380px] p-7 sm:p-8 rounded-3xl flex flex-col justify-between">
                     <div className="flex items-center gap-4 mb-6">
-                      <div className="w-14 h-14 rounded-full border-2 border-primary/20 overflow-hidden shrink-0">
-                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=John" alt="User" />
+                      <div className="w-14 h-14 rounded-full border-2 border-emerald-500/30 overflow-hidden shrink-0 bg-emerald-500/10">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=John" alt="User avatar" />
                       </div>
                       <div>
-                        <div className="text-base font-black tracking-tight">Alex Rivera</div>
-                        <div className="text-[9px] text-muted-foreground uppercase font-black tracking-widest">Active Contributor</div>
+                        <div className="text-base font-black tracking-tight text-slate-900 dark:text-white">Alex Rivera</div>
+                        <div className="text-[10px] text-emerald-600 dark:text-emerald-400 uppercase font-bold tracking-wider">Top 5% Eco Contributor</div>
                       </div>
                     </div>
-                    <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 flex justify-between items-center">
+                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex justify-between items-center">
                       <div>
-                        <div className="text-[9px] uppercase font-black text-primary">Meals Saved</div>
-                        <div className="text-xl font-black tracking-tighter">124</div>
+                        <div className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400">Meals Saved</div>
+                        <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">124</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[9px] uppercase font-black text-primary">CO2 Offset</div>
-                        <div className="text-xl font-black tracking-tighter">18.5kg</div>
+                        <div className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400">CO2 Offset</div>
+                        <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">18.5kg</div>
                       </div>
                     </div>
-                  </GlassCard>
+                  </SkiperSpotlightCard>
                 </div>
               </div>
             </TabsContent>
@@ -410,132 +503,221 @@ export default function LandingPage() {
       <HowItWorks />
       <CaseStudySection />
 
-      {/* Intelligent Ecosystem Visualization */}
-      <section className="py-24 px-4 md:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden reveal" data-reveal-direction="up">
+      {/* Intelligent Ecosystem Flow (Responsive 4-Step Pipeline) */}
+      <section className="py-20 md:py-24 px-4 md:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden reveal" data-reveal-direction="up">
         <SectionHeading 
-          title={<>Intelligent <span className="text-primary">Ecosystem</span> Flow</>}
-          subtitle="Real-time data flow connecting shared kitchens, dynamic routing, and NGOs."
+          title={<>Intelligent <span className="text-emerald-600 dark:text-emerald-400">Ecosystem</span> Flow</>}
+          subtitle="Real-time data synchronization connecting kitchens, predictive routing, and verified NGOs."
           centered
         />
 
-        <div className="relative h-[480px] w-full flex items-center justify-center mt-12 bg-white/5 dark:bg-zinc-950/20 backdrop-blur-md rounded-[3rem] border border-black/5 dark:border-white/5 p-6 overflow-hidden">
-          {/* Background mesh glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-primary/5 rounded-full blur-[80px]" />
-          
-          <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-20" viewBox="0 0 1000 480">
-            {/* PG to AI */}
-            <path d="M 180 240 Q 340 120 500 240" fill="none" stroke="currentColor" className="text-primary" strokeWidth="2.5" strokeDasharray="8 12" />
-            {/* AI to NGO */}
-            <path d="M 500 240 Q 660 360 820 240" fill="none" stroke="currentColor" className="text-primary" strokeWidth="2.5" strokeDasharray="8 12" />
-          </svg>
-
-          {/* Nodes Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12 relative z-10 w-full max-w-5xl items-center">
-            <div className="flex flex-col items-center gap-4 group">
-              <div className="w-20 h-20 rounded-2xl bg-zinc-950/80 border border-white/5 flex items-center justify-center group-hover:scale-105 transition-transform shadow-xl">
-                <Building2 size={32} className="text-muted-foreground group-hover:text-primary transition-colors" />
-              </div>
-              <div className="text-center">
-                <span className="block text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-1">01</span>
-                <span className="text-xs font-bold text-foreground/80">PG Kitchen</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-center gap-4 animate-float">
-              <div className="w-24 h-24 rounded-[2rem] bg-gradient-to-br from-primary to-emerald-600 text-primary-foreground flex items-center justify-center shadow-[0_20px_50px_rgba(16,185,129,0.25)] border border-white/10">
-                <Zap size={40} className="animate-pulse" />
-              </div>
-              <div className="text-center">
-                <span className="block text-[9px] font-black uppercase tracking-[0.2em] text-primary mb-1">Core AI</span>
-                <span className="text-sm font-black text-primary text-shadow">MealSync Core</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-center gap-4 group">
-              <div className="w-20 h-20 rounded-2xl bg-zinc-950/80 border border-white/5 flex items-center justify-center group-hover:scale-105 transition-transform shadow-xl">
-                <Users size={32} className="text-muted-foreground group-hover:text-primary transition-colors" />
-              </div>
-              <div className="text-center">
-                <span className="block text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-1">02</span>
-                <span className="text-xs font-bold text-foreground/80">NGO Network</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-center gap-4 group">
-              <div className="w-20 h-20 rounded-2xl bg-zinc-950/80 border border-white/5 flex items-center justify-center group-hover:scale-105 transition-transform shadow-xl">
-                <HeartHandshake size={32} className="text-muted-foreground group-hover:text-primary transition-colors" />
-              </div>
-              <div className="text-center">
-                <span className="block text-[8px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-1">03</span>
-                <span className="text-xs font-bold text-foreground/80">Impact</span>
-              </div>
-            </div>
+        <div className="mt-12 relative">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              Interactive operational stages — Click any node to inspect telemetry
+            </p>
+            {activePipelineStep !== null && (
+              <button 
+                onClick={() => setActivePipelineStep(null)} 
+                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+              >
+                Collapse view
+              </button>
+            )}
           </div>
+
+          {/* 4 Interactive Pipeline Step Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
+            {pipelineSteps.map((step, idx) => {
+              const isActive = activePipelineStep === idx;
+              const StepIcon = step.icon;
+              return (
+                <div
+                  key={step.step}
+                  onClick={() => setActivePipelineStep(isActive ? null : idx)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setActivePipelineStep(isActive ? null : idx);
+                    }
+                  }}
+                  className={`p-6 sm:p-7 rounded-3xl border backdrop-blur-xl relative flex flex-col justify-between transition-all duration-300 min-h-[260px] cursor-pointer text-left select-none group ${
+                    isActive
+                      ? "bg-emerald-500/10 dark:bg-emerald-950/30 border-emerald-500 shadow-xl shadow-emerald-500/10 -translate-y-1.5 ring-2 ring-emerald-500/40"
+                      : "bg-white/70 dark:bg-zinc-900/60 border-slate-200/80 dark:border-white/10 shadow-lg hover:border-emerald-500/40 hover:-translate-y-1"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <div className={`w-13 h-13 rounded-2xl flex items-center justify-center transition-all ${
+                        isActive
+                          ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 scale-105"
+                          : "bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 group-hover:scale-105 group-hover:text-emerald-500"
+                      }`}>
+                        <StepIcon size={26} />
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${
+                          isActive
+                            ? "text-emerald-700 dark:text-emerald-300 bg-emerald-500/20"
+                            : "text-slate-600 dark:text-slate-400 bg-slate-200/60 dark:bg-zinc-800"
+                        }`}>
+                          {step.step} • {step.tag}
+                        </span>
+                      </div>
+                    </div>
+                    <h4 className="text-lg font-black tracking-tight text-slate-900 dark:text-white mb-2 flex items-center justify-between">
+                      <span>{step.title}</span>
+                      <ChevronRight size={16} className={`text-slate-400 transition-transform duration-200 ${isActive ? "rotate-90 text-emerald-500" : "group-hover:translate-x-1"}`} />
+                    </h4>
+                    <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
+                      {step.description}
+                    </p>
+                  </div>
+                  <div className="pt-4 border-t border-slate-200/60 dark:border-zinc-800/80 flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-slate-500 dark:text-slate-400">{step.subtitle}</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-black">{step.badge}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Expandable Process Detail Drawer */}
+          <AnimatePresence>
+            {activePipelineStep !== null && (
+              <motion.div
+                key={activePipelineStep}
+                initial={{ opacity: 0, y: 14, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto" }}
+                exit={{ opacity: 0, y: -10, height: 0 }}
+                transition={{ duration: 0.3, ease: "easeOut" }}
+                className="overflow-hidden mt-6"
+              >
+                <div className="p-6 sm:p-8 rounded-3xl bg-white/80 dark:bg-zinc-900/90 border border-emerald-500/30 shadow-2xl backdrop-blur-xl relative">
+                  <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-slate-200/80 dark:border-zinc-800">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-black text-lg shrink-0">
+                        {pipelineSteps[activePipelineStep].step}
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tracking-wider uppercase">
+                          Stage Insight • {pipelineSteps[activePipelineStep].tag}
+                        </span>
+                        <h4 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                          {pipelineSteps[activePipelineStep].detail.headline}
+                        </h4>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <span className="px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold border border-emerald-500/20">
+                        {pipelineSteps[activePipelineStep].detail.sla}
+                      </span>
+                      <span className="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-bold">
+                        {pipelineSteps[activePipelineStep].detail.metric}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid md:grid-cols-3 gap-4 pt-6">
+                    {pipelineSteps[activePipelineStep].detail.points.map((pt, pIdx) => (
+                      <div key={pIdx} className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950/50 border border-slate-200/60 dark:border-zinc-800/60 flex items-start gap-3">
+                        <CheckCircle2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                          {pt}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
       <FAQSection />
 
       {/* CTA Section */}
-      <section id="contact" className="py-24 px-4 md:px-6 lg:px-8 max-w-5xl mx-auto text-center reveal" data-reveal-direction="up">
-        <GlassCard className="p-12 md:p-20 rounded-[3rem] overflow-hidden group border border-black/5 dark:border-white/5 relative">
-          <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-primary/5 blur-[100px] group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
+      <section id="contact" className="py-20 md:py-24 px-4 md:px-6 lg:px-8 max-w-5xl mx-auto text-center reveal" data-reveal-direction="up">
+        <GlassCard className="p-10 sm:p-14 md:p-16 rounded-[2.5rem] overflow-hidden group border border-slate-200/80 dark:border-white/10 relative shadow-2xl bg-gradient-to-b from-white/90 to-white/60 dark:from-zinc-900/90 dark:to-zinc-950/90 backdrop-blur-xl">
+          <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-[100px] pointer-events-none" />
+          <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-teal-500/10 blur-[100px] pointer-events-none" />
           
-          <h2 className="text-4xl md:text-6xl font-black mb-6 relative z-10 leading-[0.95] tracking-tighter">Ready to change <br /> the ecosystem?</h2>
-          <p className="text-lg md:text-xl text-muted-foreground mb-10 relative z-10 font-medium max-w-xl mx-auto leading-relaxed">
-            Join the movement. Every saved meal reduces environmental waste and builds a sustainable future.
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            START SAVING MEALS TODAY
+          </div>
+
+          <h2 className="text-3xl sm:text-5xl md:text-6xl font-black mb-5 relative z-10 leading-[1.05] tracking-tight text-slate-900 dark:text-white">
+            Ready to change <br className="hidden sm:inline" />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-400">
+              the way communities manage food?
+            </span>
+          </h2>
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mb-9 relative z-10 font-normal max-w-xl mx-auto leading-relaxed">
+            Join the MealSync AI ecosystem and help connect surplus food with real community needs.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center relative z-10">
             <Link href="/register">
-              <GlowButton size="lg" className="h-16 px-10 text-base rounded-2xl bg-primary hover:bg-primary/95 text-primary-foreground font-black border-none">
-                Register Now
-              </GlowButton>
+              <button className="group h-14 min-w-[210px] px-8 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 active:scale-[0.98] text-white font-bold text-base shadow-xl shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer w-full sm:w-auto">
+                <span>Register Now</span>
+                <ArrowRight size={18} className="group-hover:translate-x-1.5 transition-transform duration-200" />
+              </button>
             </Link>
             <Link href="/login">
-              <Button variant="outline" size="lg" className="h-16 px-10 text-base rounded-2xl border-black/10 dark:border-white/5 hover:bg-white/5 font-black">
+              <button className="h-14 min-w-[180px] px-8 rounded-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-emerald-500/60 hover:bg-emerald-500/[0.04] text-slate-800 dark:text-zinc-100 font-bold text-base active:scale-[0.98] transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm w-full sm:w-auto">
                 Sign In
-              </Button>
+              </button>
             </Link>
+          </div>
+          <div className="mt-8 text-xs font-medium text-slate-500 dark:text-slate-400">
+            Free for verified PG kitchens & NGOs • Instant setup • Zero hardware required
           </div>
         </GlassCard>
       </section>
 
       {/* Footer */}
-      <footer className="py-16 px-4 md:px-6 border-t border-black/5 dark:border-white/5 bg-white/[0.005] reveal" data-reveal-direction="up">
-        <div className="max-w-7xl mx-auto grid md:grid-cols-4 gap-12">
-          <div className="col-span-2">
-            <div className="mb-6">
-              <Logo size="md" showText={true} />
+      <footer className="py-14 sm:py-16 px-4 md:px-6 lg:px-8 border-t border-slate-200/80 dark:border-zinc-800/80 bg-slate-50/50 dark:bg-zinc-950/60 reveal" data-reveal-direction="up">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 md:gap-12">
+          <div className="sm:col-span-2 space-y-4">
+            <div className="flex items-center gap-3">
+              <img src="/logo.png" alt="MealSync Logo" className="h-8 w-auto object-contain" />
+              <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
+                MealSync <span className="text-emerald-500">AI</span>
+              </span>
             </div>
-            <p className="text-muted-foreground text-base font-medium max-w-sm leading-relaxed">
-              Empowering shared-living spaces through predictive inventory intelligence. Redefining waste as opportunity.
+            <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed max-w-sm">
+              Empowering shared-living spaces through predictive inventory intelligence. Connecting surplus to need with verified community impact.
             </p>
           </div>
           <div>
-            <h4 className="font-black mb-6 uppercase tracking-widest text-[10px] text-primary">Platform</h4>
-            <ul className="space-y-4 text-sm font-bold text-muted-foreground">
-              <li className="hover:text-primary transition-colors cursor-pointer">PG Solutions</li>
-              <li className="hover:text-primary transition-colors cursor-pointer">NGO Network</li>
-              <li className="hover:text-primary transition-colors cursor-pointer">Analytics</li>
-              <li className="hover:text-primary transition-colors cursor-pointer">Security</li>
+            <h4 className="font-bold mb-4 uppercase tracking-wider text-xs text-emerald-600 dark:text-emerald-400">Platform</h4>
+            <ul className="space-y-3 text-sm font-medium text-slate-600 dark:text-slate-400">
+              <li><a href="#about" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">PG Solutions</a></li>
+              <li><a href="#about" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">NGO Network</a></li>
+              <li><a href="#about" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Predictive Analytics</a></li>
+              <li><a href="#contact" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Safety Standards</a></li>
             </ul>
           </div>
           <div>
-            <h4 className="font-black mb-6 uppercase tracking-widest text-[10px] text-primary">Company</h4>
-            <ul className="space-y-4 text-sm font-bold text-muted-foreground">
-              <li className="hover:text-primary transition-colors cursor-pointer">About Impact</li>
-              <li className="hover:text-primary transition-colors cursor-pointer">Sustainability</li>
-              <li className="hover:text-primary transition-colors cursor-pointer">Contact</li>
-              <li className="hover:text-primary transition-colors cursor-pointer">Legal</li>
+            <h4 className="font-bold mb-4 uppercase tracking-wider text-xs text-emerald-600 dark:text-emerald-400">Company</h4>
+            <ul className="space-y-3 text-sm font-medium text-slate-600 dark:text-slate-400">
+              <li><a href="#about" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">About Impact</a></li>
+              <li><a href="#about" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Sustainability</a></li>
+              <li><a href="#contact" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Contact</a></li>
+              <li><Link href="/login" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Platform Sign In</Link></li>
             </ul>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-black/5 dark:border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-black text-muted-foreground uppercase tracking-widest">
-          <div>© 2026 MealSync Technologies Inc.</div>
-          <div className="flex gap-8">
-            <span className="hover:text-primary cursor-pointer transition-colors">Twitter</span>
-            <span className="hover:text-primary cursor-pointer transition-colors">LinkedIn</span>
-            <span className="hover:text-primary cursor-pointer transition-colors">GitHub</span>
+        <div className="max-w-7xl mx-auto mt-12 pt-8 border-t border-slate-200/80 dark:border-zinc-800/80 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div>© 2026 MealSync Technologies Inc. All rights reserved.</div>
+          <div className="flex gap-6">
+            <span className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer">Privacy Policy</span>
+            <span className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer">Terms of Service</span>
+            <span className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer">Security Audit</span>
           </div>
         </div>
       </footer>

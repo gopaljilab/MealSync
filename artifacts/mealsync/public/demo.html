@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MealSync AI — Full Platform Video Walkthrough (Master)</title>
+  <style>
+    :root {
+      --bg: #0A0F0D;
+      --card-bg: rgba(18, 26, 22, 0.85);
+      --border: rgba(16, 185, 129, 0.2);
+      --primary: #10B981;
+      --primary-glow: rgba(16, 185, 129, 0.35);
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #13241B 0%, #0A0F0D 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    .header {
+      text-align: center;
+      max-width: 840px;
+      margin-bottom: 28px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34D399;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      background: #10B981;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #10B981;
+    }
+    h1 {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 60%, #94A3B8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    h1 span {
+      background: linear-gradient(135deg, #10B981 0%, #34D399 50%, #6EE7B7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.subtitle {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    .video-card {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 40px rgba(16, 185, 129, 0.1);
+      backdrop-filter: blur(20px);
+    }
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 16 / 10;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .chapters {
+      margin-top: 24px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .chapters h3 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #34D399;
+      margin-bottom: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chapter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .chapter-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #E2E8F0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .chapter-btn:hover {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.15);
+    }
+    .chapter-btn .time {
+      font-size: 11px;
+      color: #10B981;
+      font-weight: 700;
+    }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding: 0 8px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+    }
+    .btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.2s;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+    }
+    .btn-primary {
+      background: #10B981;
+      color: #042416;
+    }
+    .btn-primary:hover {
+      background: #34D399;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.06);
+      color: #E2E8F0;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .speed-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .speed-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .speed-btn.active {
+      background: #10B981;
+      color: #042416;
+      border-color: #10B981;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      1.5-Min Full Platform Walkthrough (1440x900 @ 25fps)
+    </div>
+    <h1>MealSync <span>AI</span> Demonstration</h1>
+    <p class="subtitle">
+      Automated end-to-end screen recording capturing 100% of the UI across Landing Page, Authentication, PG Owner Dashboard, Resident Portal, NGO Control Room, and Settings in cinematic dark mode.
+    </p>
+  </div>
+
+  <div class="video-card">
+    <div class="video-wrapper">
+      <video id="player" controls autoplay loop playsinline>
+        <source src="demo_walkthrough.webm" type="video/webm">
+        Your browser does not support HTML5 video.
+      </video>
+    </div>
+
+    <div class="chapters">
+      <h3>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        Interactive Scene Index
+      </h3>
+      <div class="chapter-grid">
+        <button class="chapter-btn" onclick="seek(0)">
+          <span class="time">00:00 - 00:25</span>
+          <span>1. Landing Page & Pipeline</span>
+        </button>
+        <button class="chapter-btn" onclick="seek(25)">
+          <span class="time">00:25 - 00:33</span>
+          <span>2. Authentication & Login</span>
+        </button>
+        <button class="chapter-btn" onclick="seek(33)">
+          <span class="time">00:33 - 00:55</span>
+          <span>3. PG Owner Console</span>
+        </button>
+        <button class="chapter-btn" onclick="seek(55)">
+          <span class="time">00:55 - 01:13</span>
+          <span>4. Resident Portal</span>
+        </button>
+        <button class="chapter-btn" onclick="seek(73)">
+          <span class="time">01:13 - 01:25</span>
+          <span>5. NGO Control Room</span>
+        </button>
+        <button class="chapter-btn" onclick="seek(85)">
+          <span class="time">01:25 - 01:32</span>
+          <span>6. Settings & Configuration</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <div class="btn-group">
+        <a href="/" class="btn btn-primary" target="_blank">
+          Launch Live App
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+        </a>
+        <a href="demo_walkthrough.webm" download="mealsync_full_platform_walkthrough.webm" class="btn btn-outline">
+          Download Video (.webm)
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        </a>
+      </div>
+
+      <div class="speed-pills">
+        <span>Speed:</span>
+        <button class="speed-btn active" onclick="setSpeed(1, this)">1x</button>
+        <button class="speed-btn" onclick="setSpeed(1.25, this)">1.25x</button>
+        <button class="speed-btn" onclick="setSpeed(1.5, this)">1.5x</button>
+        <button class="speed-btn" onclick="setSpeed(2, this)">2x</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const player = document.getElementById('player');
+    function seek(sec) {
+      player.currentTime = sec;
+      player.play();
+    }
+    function setSpeed(rate, btn) {
+      player.playbackRate = rate;
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

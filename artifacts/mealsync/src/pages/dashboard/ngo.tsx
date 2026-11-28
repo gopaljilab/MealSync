@@ -23,6 +23,12 @@ import {
   PremiumSkeleton,
 } from "@/components/ui/premium";
 import {
+  SkiperSpotlightCard,
+  VengeanceButton,
+  VengeanceAnimatedCounter,
+  VengeanceStatusBadge,
+} from "@/components/premium-ui";
+import {
   Truck,
   Map,
   MapPin,
@@ -137,9 +143,9 @@ function QrPickupModal({ onCollect, onClose }: { onCollect: () => void; onClose:
   const [scanned, setScanned] = useState(false);
   const handleScan = () => { setScanned(true); setTimeout(() => { onCollect(); onClose(); }, 1200); };
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in" onClick={onClose}>
-      <div className="bg-[var(--surface-primary)] border border-[var(--border-strong)] rounded-2xl p-6 w-80 shadow-xl animate-bounce-in" onClick={e => e.stopPropagation()}>
-        <h3 className="font-black text-base text-center mb-1 text-[var(--text-primary)] uppercase tracking-wider flex items-center justify-center gap-1.5">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+      <div className="bg-[var(--surface-primary)] border border-[var(--border-strong)] rounded-2xl p-6 w-80 max-w-[calc(100vw-2rem)] shadow-xl animate-bounce-in" onClick={e => e.stopPropagation()}>
+        <h3 id="qr-modal-title" className="font-black text-base text-center mb-1 text-[var(--text-primary)] uppercase tracking-wider flex items-center justify-center gap-1.5">
           <Shield size={16} className="text-[var(--brand-accent)]" />
           <span>QR Verification</span>
         </h3>
@@ -159,8 +165,12 @@ function QrPickupModal({ onCollect, onClose }: { onCollect: () => void; onClose:
           )}
         </div>
         <div className="flex gap-3">
-          <GlowButton variant="outline" className="flex-1 rounded-xl h-10 border-[var(--border-strong)] font-bold text-xs bg-[var(--surface-secondary)]" onClick={onClose}>Cancel</GlowButton>
-          <GlowButton className="flex-1 rounded-xl h-10 font-bold text-xs bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent)]/90" onClick={handleScan} disabled={scanned}>{scanned ? "Verifying..." : "Simulate Scan"}</GlowButton>
+          <VengeanceButton variant="outline" size="sm" className="flex-1" onClick={onClose}>
+            Cancel
+          </VengeanceButton>
+          <VengeanceButton variant="primary" size="sm" className="flex-1" onClick={handleScan} disabled={scanned} isLoading={scanned}>
+            {scanned ? "Verifying..." : "Simulate Scan"}
+          </VengeanceButton>
         </div>
       </div>
     </div>
@@ -168,8 +178,7 @@ function QrPickupModal({ onCollect, onClose }: { onCollect: () => void; onClose:
 }
 
 function AnimatedNumber({ value, suffix = "" }: { value: number; suffix?: string }) {
-  const count = useCountUp(value);
-  return <span>{count}{suffix}</span>;
+  return <VengeanceAnimatedCounter value={Math.round(value)} suffix={suffix} />;
 }
 
 function sortByTime(reqs: any[]) { return [...reqs].sort((a, b) => new Date(a.pickupTime).getTime() - new Date(b.pickupTime).getTime()); }
@@ -205,9 +214,21 @@ export default function NgoDashboard() {
 
   const handleComplete = async (id: number) => {
     setCompleting(id);
-    try { await fetch(`/api/ngo/requests/${id}/complete`, { method: "POST", credentials: "include" }); toast.success("🎉 Pickup completed!"); queryClient.invalidateQueries({ queryKey: getListNgoRequestsQueryKey() }); queryClient.invalidateQueries({ queryKey: getGetNgoHistoryQueryKey() }); refreshImpact(); }
-    catch { toast.error("Failed to confirm."); }
-    finally { setCompleting(null); }
+    try {
+      const res = await fetch(`/api/ngo/requests/${id}/complete`, { method: "POST", credentials: "include" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `Request failed with status ${res.status}`);
+      }
+      toast.success("🎉 Pickup completed!");
+      queryClient.invalidateQueries({ queryKey: getListNgoRequestsQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getGetNgoHistoryQueryKey() });
+      refreshImpact();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to confirm completion.");
+    } finally {
+      setCompleting(null);
+    }
   };
 
   const sorted = requests ? sortByTime(requests) : null;
@@ -225,32 +246,36 @@ export default function NgoDashboard() {
               <span className="h-2 w-2 rounded-full bg-[var(--brand-accent)] animate-pulse-ring" />
               <span className="text-[10px] font-black uppercase tracking-widest text-[var(--brand-accent)] hidden sm:inline-block">Redistribution Hub</span>
             </div>
-            <GlowButton variant={mapView ? "default" : "outline"} className="gap-2 rounded-xl h-10 border-[var(--border-strong)] font-bold text-xs uppercase tracking-wider bg-[var(--surface-primary)]" onClick={() => setMapView(v => !v)}>
+            <VengeanceButton
+              variant={mapView ? "primary" : "outline"}
+              size="sm"
+              onClick={() => setMapView(v => !v)}
+            >
               <span>{mapView ? "📋 List Grid" : "🗺️ Map View"}</span>
-            </GlowButton>
+            </VengeanceButton>
           </div>
         }
       />
 
       {/* Interactive Google Maps view */}
-      {mapView && sorted && sorted.length > 0 && (
-        <GlassCard className="overflow-hidden p-0 border-[var(--border-strong)]" data-testid="card-map-view">
-          <GoogleLocationMap 
-            pickupRequests={sorted}
+      {mapView && (
+        <SkiperSpotlightCard className="overflow-hidden p-0 rounded-2xl border-[var(--border-strong)]" data-testid="card-map-view">
+          <GoogleLocationMap
+            pickupRequests={sorted ?? []}
             onRouteOptimized={setOptimizedRoute}
           />
-        </GlassCard>
+        </SkiperSpotlightCard>
       )}
 
       {/* Impact Metrics Bento */}
       {impact && (
-        <GlassCard data-testid="card-ngo-impact">
+        <SkiperSpotlightCard className="rounded-2xl" data-testid="card-ngo-impact">
           <div className="mb-6 flex justify-between items-center">
             <div>
               <span className="text-[10px] font-black uppercase tracking-widest text-[var(--brand-accent)]">Performance Matrix</span>
               <h3 className="text-base font-black tracking-tight text-[var(--text-primary)] mt-1">Ecosystem Impact</h3>
             </div>
-            <StatusBadge status="Confirmed" className="h-6" />
+            <VengeanceStatusBadge status="Confirmed" type="success" />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {[
@@ -267,12 +292,12 @@ export default function NgoDashboard() {
               </div>
             ))}
           </div>
-        </GlassCard>
+        </SkiperSpotlightCard>
       )}
 
       {/* Route Suggestion Banner */}
       {sorted && sorted.length > 1 && (
-        <GlassCard className="bg-[var(--surface-secondary)] border-[var(--border-strong)] p-5" data-testid="card-route-suggestion">
+        <SkiperSpotlightCard className="bg-[var(--surface-secondary)] border-[var(--border-strong)] p-5 rounded-2xl" data-testid="card-route-suggestion">
           <div className="mb-4 flex items-center gap-2">
             <Compass size={16} className="text-[var(--brand-accent)]" />
             <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text-primary)]">Logistical Optimization</h3>
@@ -294,7 +319,7 @@ export default function NgoDashboard() {
               </div>
             ))}
           </div>
-        </GlassCard>
+        </SkiperSpotlightCard>
       )}
 
       {/* Balanced Two-Column Panels */}
@@ -319,7 +344,7 @@ export default function NgoDashboard() {
                 {sorted.map((req, idx) => {
                   const urgency = getUrgency(req.pickupTime);
                   return (
-                    <GlassCard key={req.id} className={`overflow-hidden border border-[var(--border-strong)] border-l-4 p-0 ${urgency.border} ${urgency.level === "urgent" ? "shadow-md" : ""} animate-slide-up`} style={{ animationDelay: `${idx * 80}ms` }} data-testid={`card-ngo-request-${req.id}`}>
+                    <SkiperSpotlightCard key={req.id} className={`overflow-hidden border border-[var(--border-strong)] border-l-4 p-0 rounded-2xl ${urgency.border} ${urgency.level === "urgent" ? "shadow-md" : ""} animate-slide-up`} style={{ animationDelay: `${idx * 80}ms` }} data-testid={`card-ngo-request-${req.id}`}>
                       <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--surface-primary)] flex justify-between items-start gap-4">
                         <div>
                           <div className="flex items-center gap-2 mb-1">
@@ -345,11 +370,36 @@ export default function NgoDashboard() {
                         <div><p className="text-[9px] font-black uppercase tracking-wider text-[var(--text-muted)] mb-1">Prep Timeframe</p><p className="text-[var(--text-primary)] mt-0.5">{getPrepTime(req.mealMenu)}</p></div>
                       </div>
                       <div className="p-4 bg-[var(--surface-secondary)] flex gap-3">
-                        <GlowButton className="flex-1 rounded-xl h-10 text-xs font-black uppercase tracking-wider bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent)]/90" onClick={() => handleAccept(req.id)} disabled={acceptReq.isPending} data-testid={`button-accept-${req.id}`}>Accept Pickup</GlowButton>
-                        <GlowButton variant="outline" className="rounded-xl h-10 text-xs font-black uppercase tracking-wider border-[var(--border-strong)] bg-[var(--surface-primary)]" onClick={() => toast.info("Navigating to " + req.pgLocation)}>Navigate</GlowButton>
-                        <GlowButton variant="outline" className="text-[var(--status-danger)] border-[var(--border-strong)] hover:border-[var(--status-danger)]/20 hover:bg-[var(--status-danger-bg)] bg-[var(--surface-primary)] rounded-xl h-10 w-10 flex items-center justify-center shrink-0" onClick={() => handleReject(req.id)} disabled={rejectReq.isPending} data-testid={`button-reject-${req.id}`}>✕</GlowButton>
+                        <VengeanceButton
+                          variant="primary"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => handleAccept(req.id)}
+                          disabled={acceptReq.isPending}
+                          isLoading={acceptReq.isPending && (acceptReq as any).variables?.id === req.id}
+                          data-testid={`button-accept-${req.id}`}
+                        >
+                          Accept Pickup
+                        </VengeanceButton>
+                        <VengeanceButton
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toast.info("Navigating to " + req.pgLocation)}
+                        >
+                          Navigate
+                        </VengeanceButton>
+                        <VengeanceButton
+                          variant="danger"
+                          size="sm"
+                          className="h-10 w-10 p-0 flex items-center justify-center shrink-0"
+                          onClick={() => handleReject(req.id)}
+                          disabled={rejectReq.isPending}
+                          data-testid={`button-reject-${req.id}`}
+                        >
+                          ✕
+                        </VengeanceButton>
                       </div>
-                    </GlassCard>
+                    </SkiperSpotlightCard>
                   );
                 })}
               </div>
@@ -364,22 +414,37 @@ export default function NgoDashboard() {
             <div className="space-y-4">
               <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)] uppercase tracking-wider">Awaiting Verification</h2>
               {accepted.map((item: any) => (
-                <GlassCard key={item.id} className="border border-[var(--border-strong)] border-l-4 border-l-[var(--status-warning)] p-5 shadow-sm animate-slide-up" data-testid={`card-accepted-${item.id}`}>
+                <SkiperSpotlightCard key={item.id} className="border border-[var(--border-strong)] border-l-4 border-l-amber-500 p-5 rounded-2xl shadow-sm animate-slide-up" data-testid={`card-accepted-${item.id}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h4 className="font-bold text-sm text-[var(--text-primary)]">{item.pgName}</h4>
                       <p className="text-[10px] text-[var(--text-secondary)] font-semibold mt-0.5">{item.availableMeals} meals · {item.mealMenu ?? "Mixed Surplus"}</p>
                     </div>
-                    <span className="text-[9px] font-black uppercase tracking-wider bg-[var(--status-warning-bg)] text-[var(--status-warning-text)] border border-[var(--status-warning)]/20 px-2 py-0.5 rounded-full">Accepted</span>
+                    <VengeanceStatusBadge status="Accepted" type="warning" />
                   </div>
                   <StatusTimeline status={item.status} />
                   <div className="flex gap-2.5 mt-4 pt-3 border-t border-[var(--border-subtle)]">
-                    <GlowButton size="sm" variant="outline" className="flex-1 rounded-xl text-xs h-9 border-[var(--border-strong)] font-bold bg-[var(--surface-primary)]" onClick={() => setQrModal({ id: item.id })}>QR Matrix</GlowButton>
-                    <GlowButton size="sm" className="flex-1 rounded-xl text-xs h-9 bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent)]/90 font-black uppercase tracking-wider" onClick={() => handleComplete(item.id)} disabled={completing === item.id} data-testid={`button-complete-${item.id}`}>
-                      {completing === item.id ? "Confirming..." : "Verify"}
-                    </GlowButton>
+                    <VengeanceButton
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setQrModal({ id: item.id })}
+                    >
+                      QR Matrix
+                    </VengeanceButton>
+                    <VengeanceButton
+                      variant="primary"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => handleComplete(item.id)}
+                      disabled={completing === item.id}
+                      isLoading={completing === item.id}
+                      data-testid={`button-complete-${item.id}`}
+                    >
+                      Verify
+                    </VengeanceButton>
                   </div>
-                </GlassCard>
+                </SkiperSpotlightCard>
               ))}
             </div>
           )}
@@ -393,7 +458,7 @@ export default function NgoDashboard() {
                 Synced
               </div>
             </div>
-            <GlassCard className="p-4 shadow-sm">
+            <SkiperSpotlightCard className="p-4 rounded-2xl shadow-sm">
               {histLoading ? (
                 <div className="space-y-3">
                   <PremiumSkeleton className="h-14 w-full" />
@@ -402,7 +467,7 @@ export default function NgoDashboard() {
               ) : (
                 <ActivityFeed history={history ?? []} />
               )}
-            </GlassCard>
+            </SkiperSpotlightCard>
           </div>
         </div>
       </div>

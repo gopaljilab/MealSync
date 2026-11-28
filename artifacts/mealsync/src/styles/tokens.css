@@ -36,35 +36,38 @@
      Inspired by Stripe/Linear light mode for data density
   ================================================================= */
   
-  --bg-canvas: #f8fafc; /* slate-50 */
-  --surface-primary: #ffffff;
-  --surface-secondary: #f1f5f9; /* slate-100 */
-  --surface-elevated: #ffffff;
+  --bg-canvas: #F8FAFC;
+  --surface-primary: #FFFFFF;
+  --surface-secondary: #F1F5F9;
+  --surface-elevated: #FFFFFF;
   
-  --text-primary: #0f172a; /* slate-900 */
-  --text-secondary: #475569; /* slate-600 */
-  --text-muted: #94a3b8; /* slate-400 */
+  --text-primary: #111827;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
   
-  --border-subtle: #f1f5f9;
-  --border-strong: #e2e8f0;
+  --border-subtle: #F1F5F9;
+  --border-strong: #E2E8F0;
   
-  --status-success: #10b981; /* emerald-500 */
-  --status-success-bg: #d1fae5;
-  --status-success-text: #065f46;
+  --status-success: #10B981;
+  --status-success-bg: #D1FAE5;
+  --status-success-text: #064E3B;
   
-  --status-warning: #f59e0b; /* amber-500 */
-  --status-warning-bg: #fef3c7;
-  --status-warning-text: #92400e;
+  --status-warning: #F59E0B;
+  --status-warning-bg: #FEF3C7;
+  --status-warning-text: #92400E;
   
-  --status-danger: #ef4444; /* red-500 */
-  --status-danger-bg: #fee2e2;
-  --status-danger-text: #991b1b;
+  --status-danger: #EF4444;
+  --status-danger-bg: #FEE2E2;
+  --status-danger-text: #991B1B;
   
-  --status-info: #3b82f6; /* blue-500 */
-  --status-info-bg: #dbeafe;
-  --status-info-text: #1e40af;
+  --status-info: #3B82F6;
+  --status-info-bg: #DBEAFE;
+  --status-info-text: #1E40AF;
 
-  --brand-accent: #10b981; /* Premium Emerald */
+  --brand-accent: #10B981;
+  --brand-deep: #047857;
+  --brand-dark: #064E3B;
+  --brand-mint: #D1FAE5;
 
   /* Legacy HSL Variables for Shadcn/Tailwind integration */
   --background: 210 40% 98%;
@@ -93,54 +96,57 @@
    Inspired by Vercel/Raycast for the Landing Page atmosphere
 ================================================================= */
 [data-theme="dark"], .dark {
-  --bg-canvas: #0B1120;
-  --surface-primary: #111827; /* gray-900 */
-  --surface-secondary: #1F2937; /* gray-800 */
-  --surface-elevated: #1F2937;
+  --bg-canvas: #0B0F0E;
+  --surface-primary: #151C19;
+  --surface-secondary: #1C2420;
+  --surface-elevated: #222E28;
   
   --text-primary: #F9FAFB;
   --text-secondary: #9CA3AF;
   --text-muted: #6B7280;
   
-  --border-subtle: #1F2937;
-  --border-strong: #374151;
+  --border-subtle: #1C2420;
+  --border-strong: #26332D;
   
-  --status-success: #10b981;
-  --status-success-bg: rgba(16, 185, 129, 0.1);
-  --status-success-text: #34d399;
+  --status-success: #10B981;
+  --status-success-bg: rgba(16, 185, 129, 0.12);
+  --status-success-text: #34D399;
   
-  --status-warning: #f59e0b;
-  --status-warning-bg: rgba(245, 158, 11, 0.1);
-  --status-warning-text: #fbbf24;
+  --status-warning: #F59E0B;
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-warning-text: #FBBF24;
   
-  --status-danger: #ef4444;
-  --status-danger-bg: rgba(239, 68, 68, 0.1);
-  --status-danger-text: #f87171;
+  --status-danger: #EF4444;
+  --status-danger-bg: rgba(239, 68, 68, 0.12);
+  --status-danger-text: #F87171;
   
-  --status-info: #3b82f6;
-  --status-info-bg: rgba(59, 130, 246, 0.1);
-  --status-info-text: #60a5fa;
+  --status-info: #3B82F6;
+  --status-info-bg: rgba(59, 130, 246, 0.12);
+  --status-info-text: #60A5FA;
 
-  --brand-accent: #10b981;
+  --brand-accent: #10B981;
+  --brand-deep: #047857;
+  --brand-dark: #064E3B;
+  --brand-mint: #D1FAE5;
 
   /* Legacy HSL Variables */
-  --background: 222 47% 8.5%;
+  --background: 160 14% 5%;
   --foreground: 0 0% 98%;
-  --card: 222 47% 11%;
+  --card: 156 16% 10%;
   --card-foreground: 0 0% 98%;
-  --popover: 222 47% 11%;
+  --popover: 156 16% 10%;
   --popover-foreground: 0 0% 98%;
   --primary: 160 84% 39%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 217 32% 17%;
+  --secondary: 156 16% 12%;
   --secondary-foreground: 0 0% 98%;
-  --muted: 217 32% 17%;
+  --muted: 156 16% 14%;
   --muted-foreground: 215 20% 65%;
-  --accent: 217 32% 17%;
+  --accent: 156 16% 14%;
   --accent-foreground: 0 0% 98%;
   --destructive: 0 62% 30%;
   --destructive-foreground: 0 85% 97%;
-  --border: 217 32% 17%;
-  --input: 217 32% 17%;
+  --border: 153 14% 17%;
+  --input: 153 14% 17%;
   --ring: 160 84% 39%;
 }

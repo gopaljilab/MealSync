@@ -324,6 +324,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/NgoRequest"
 
+  /ngo/requests/{id}/complete:
+    post:
+      operationId: completeNgoRequest
+      tags: [ngo]
+      summary: Mark an accepted pickup as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pickup marked as completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NgoRequest"
+
   /ngo/history:
     get:
       operationId: getNgoHistory

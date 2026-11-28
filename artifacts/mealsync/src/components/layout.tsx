@@ -5,12 +5,15 @@ import { Button } from "./ui/button";
 import { useLogout, useHealthCheck, getHealthCheckQueryKey } from "@workspace/api-client-react";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useState, useEffect, useRef } from "react";
-import { Menu, X, Moon, Sun, LayoutDashboard, LogOut, ChevronRight, Bell, Search, UserCircle, Settings } from "lucide-react";
+import { Menu, X, Moon, Sun, LayoutDashboard, LogOut, ChevronRight, Bell, Search, UserCircle, Settings, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 import { gsap } from "@/animations/gsap";
 import { StatusBadge } from "./ui/premium";
 import { CommandPalette } from "./ui/command-palette";
+import { cn } from "@/lib/utils";
+import ScrollToTop from "./ui/ScrollToTop";
+import { SkiperNavPill, VengeanceButton } from "./premium-ui";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -27,7 +30,11 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { name: "Overview", icon: LayoutDashboard, href: `/dashboard/${user?.role || 'owner'}` },
-    { name: "Settings", icon: Settings, href: "/dashboard/settings" },
+    {
+      name: user?.role === "resident" ? "Profile & Preferences" : "Settings",
+      icon: user?.role === "resident" ? UserCircle : Settings,
+      href: "/dashboard/settings",
+    },
   ];
 
   return (
@@ -89,10 +96,6 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 
           {/* Footer Actions */}
           <div className="p-4 border-t border-[var(--border-subtle)] space-y-2">
-            <button onClick={toggleDark} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] transition-colors">
-              {dark ? <Sun size={18} /> : <Moon size={18} />}
-              <span>{dark ? 'Light Mode' : 'Dark Mode'}</span>
-            </button>
             <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors">
               <LogOut size={18} />
               <span>Logout</span>
@@ -150,34 +153,25 @@ function LandingLayout({ children }: { children: React.ReactNode }) {
   const logoutMutation = useLogout();
   const [dark, toggleDark] = useDarkMode();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const lenis = useSmoothScroll();
 
   useEffect(() => {
     const handleScroll = () => {
       const scrolled = window.scrollY > 20;
-      if (headerRef.current) {
-        if (scrolled) {
-          gsap.to(headerRef.current, {
-            height: 64,
-            backgroundColor: dark ? 'rgba(11, 17, 32, 0.75)' : 'rgba(255, 255, 255, 0.75)',
-            backdropFilter: 'blur(16px)',
-            borderBottom: dark ? '1px solid rgba(255, 255, 255, 0.05)' : '1px solid rgba(0, 0, 0, 0.05)',
-            boxShadow: dark ? '0 10px 30px -10px rgba(0, 0, 0, 0.5)' : '0 10px 30px -10px rgba(0, 0, 0, 0.05)',
-            duration: 0.3, ease: 'power2.out'
-          });
-        } else {
-          gsap.to(headerRef.current, {
-            height: 80, backgroundColor: 'transparent', backdropFilter: 'blur(0px)',
-            borderBottom: '1px solid transparent', boxShadow: 'none',
-            duration: 0.3, ease: 'power2.out'
-          });
-        }
+      setIsScrolled(scrolled);
+
+      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (totalHeight > 0) {
+        setScrollProgress(Math.min(100, Math.max(0, (window.scrollY / totalHeight) * 100)));
       }
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [dark]);
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const handleLogout = async () => {
     try { await logoutMutation.mutateAsync(); } catch {}
@@ -188,12 +182,18 @@ function LandingLayout({ children }: { children: React.ReactNode }) {
   const smoothScroll = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
     e.preventDefault();
     if (lenis) {
-      lenis.scrollTo(`#${targetId}`, { offset: -100, duration: 1.5, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+      lenis.scrollTo(`#${targetId}`, { offset: -90, duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
     } else {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+      const el = document.getElementById(targetId);
+      if (el) {
+        const top = el.getBoundingClientRect().top + window.scrollY - 90;
+        window.scrollTo({ top, behavior: "smooth" });
+      }
     }
     setIsMenuOpen(false);
   };
+
+  const [activeNavId, setActiveNavId] = useState("home");
 
   const navLinks = [
     { name: "Home", href: "#home", id: "home" },
@@ -202,84 +202,175 @@ function LandingLayout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className={`min-h-screen flex flex-col ${dark ? 'dark' : ''} bg-[var(--bg-canvas)] text-[var(--text-primary)]`}>
-      <header ref={headerRef} className="fixed top-0 w-full z-50 bg-transparent border-transparent">
-        <div className="container mx-auto px-4 md:px-6 h-full flex items-center justify-between">
+    <div className={`min-h-screen flex flex-col ${dark ? 'dark' : ''} bg-[var(--bg-canvas)] text-[var(--text-primary)] relative`}>
+      {/* Top Thin Scroll Progress Bar */}
+      <div 
+        className="fixed top-0 left-0 h-[2.5px] bg-gradient-to-r from-emerald-500 to-teal-400 z-[60] transition-all duration-75" 
+        style={{ width: `${scrollProgress}%` }} 
+      />
+
+      {/* Sticky Navigation Header */}
+      <header 
+        className={cn(
+          "fixed top-0 w-full z-50 transition-all duration-300",
+          isScrolled 
+            ? "h-16 bg-white/90 dark:bg-[#0B0F0E]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 shadow-xs" 
+            : "h-20 bg-transparent border-b border-transparent"
+        )}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
+          {/* Left: Brand Logo & Name */}
           <div className="flex items-center gap-6">
-            <Link href="/">
-              <Logo size="md" showText={true} />
+            <Link href="/" className="flex items-center gap-3 group focus:outline-none cursor-pointer">
+              <img 
+                src="/logo.png" 
+                alt="MealSync Logo" 
+                className="h-8 sm:h-9 w-auto object-contain shrink-0 transition-transform duration-200 group-hover:scale-105 drop-shadow-xs"
+              />
+              <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
+                MealSync <span className="text-emerald-500 font-extrabold">AI</span>
+                <span className="hidden sm:inline-flex items-center gap-1 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live
+                </span>
+              </span>
             </Link>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <a key={link.name} href={link.href} onClick={(e) => smoothScroll(e, link.id)} className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--brand-accent)] transition-colors relative group">
-                {link.name}
-                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[var(--brand-accent)] transition-all group-hover:w-full"></span>
-              </a>
-            ))}
-            
-            <div className="h-6 w-[1px] bg-[var(--border-strong)] mx-2"></div>
-            
-            <button onClick={toggleDark} className="p-2.5 rounded-xl border border-[var(--border-strong)] hover:bg-[var(--surface-secondary)] transition-all hover:scale-105 active:scale-95">
-              {dark ? <Sun size={18} className="text-yellow-500" /> : <Moon size={18} className="text-[var(--brand-accent)]" />}
-            </button>
+          {/* Center: Skiper UI Spotlight Nav Pill */}
+          <div className="hidden md:block">
+            <SkiperNavPill
+              items={navLinks}
+              activeId={activeNavId}
+              onSelect={(e, id) => {
+                setActiveNavId(id);
+                smoothScroll(e, id);
+              }}
+            />
+          </div>
+
+          {/* Right: Theme Toggle, Login, Get Started */}
+          <div className="hidden md:flex items-center gap-3">
+            {/* Vengeance UI Micro-Interactive Dark/Light Theme Toggle */}
+            <motion.button 
+              onClick={toggleDark}
+              whileTap={{ scale: 0.9 }}
+              whileHover={{ scale: 1.05 }}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              className="h-10 w-10 rounded-full border border-slate-200/90 dark:border-white/10 bg-white/80 dark:bg-[#141C18]/80 hover:bg-slate-100 dark:hover:bg-[#1C2621] text-slate-700 dark:text-zinc-200 flex items-center justify-center cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              title={dark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {dark ? (
+                <Sun size={17} className="text-amber-400" />
+              ) : (
+                <Moon size={17} className="text-emerald-600" />
+              )}
+            </motion.button>
 
             {user ? (
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3">
                 <Link href={`/dashboard/${user.role}`}>
-                  <Button size="sm" className="rounded-xl glow-primary gap-2">
-                    <LayoutDashboard size={16} /> Dashboard
-                  </Button>
+                  <VengeanceButton size="sm" variant="primary" icon={LayoutDashboard} iconPosition="left">
+                    Dashboard
+                  </VengeanceButton>
                 </Link>
-                <Button variant="ghost" size="icon" onClick={handleLogout} className="rounded-xl hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)] transition-colors">
-                  <LogOut size={18} />
-                </Button>
+                <motion.button 
+                  onClick={handleLogout}
+                  whileTap={{ scale: 0.9 }}
+                  className="h-9 w-9 rounded-full border border-slate-200/90 dark:border-white/10 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                  title="Logout"
+                >
+                  <LogOut size={16} />
+                </motion.button>
               </div>
             ) : (
-              <div className="flex items-center gap-3">
-                <Link href="/login"><Button variant="ghost" className="rounded-xl px-6">Login</Button></Link>
-                <Link href="/register"><Button className="rounded-xl px-6 glow-primary bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent)]/90">Get Started</Button></Link>
+              <div className="flex items-center gap-2.5">
+                {/* Secondary Login */}
+                <Link href="/login">
+                  <VengeanceButton size="sm" variant="ghost">
+                    Login
+                  </VengeanceButton>
+                </Link>
+                {/* Refined Get Started Button with Vengeance Micro-Interaction */}
+                <Link href="/register">
+                  <VengeanceButton size="sm" variant="primary" icon={ArrowRight}>
+                    Get Started
+                  </VengeanceButton>
+                </Link>
               </div>
             )}
-          </nav>
+          </div>
 
-          <div className="flex items-center gap-4 md:hidden">
-            <button onClick={toggleDark} className="p-2 rounded-lg border border-[var(--border-strong)]">
-              {dark ? <Sun size={18} /> : <Moon size={18} />}
+          {/* Mobile Right Controls */}
+          <div className="flex items-center gap-2 md:hidden">
+            <button 
+              onClick={toggleDark} 
+              className="h-9 w-9 rounded-full border border-slate-200/90 dark:border-[#26332D] bg-white/80 dark:bg-[#151C19]/80 flex items-center justify-center text-slate-700 dark:text-zinc-300"
+              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {dark ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} className="text-emerald-600" />}
             </button>
-            <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="p-2 rounded-lg bg-[var(--surface-secondary)] text-[var(--text-primary)] transition-colors">
-              {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            <button 
+              onClick={() => setIsMenuOpen(!isMenuOpen)} 
+              className="h-9 w-9 rounded-full bg-slate-100 dark:bg-[#151C19] border border-slate-200/90 dark:border-[#26332D] text-slate-800 dark:text-white flex items-center justify-center transition-colors"
+              aria-label="Toggle navigation menu"
+            >
+              {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
 
+        {/* Mobile Navigation Drawer */}
         <AnimatePresence>
           {isMenuOpen && (
-            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="md:hidden absolute top-full left-0 w-full glass bg-[var(--surface-elevated)] border-b border-[var(--border-strong)] p-6 space-y-6">
-              <div className="flex flex-col gap-4">
+            <motion.div 
+              initial={{ opacity: 0, y: -8 }} 
+              animate={{ opacity: 1, y: 0 }} 
+              exit={{ opacity: 0, y: -8 }} 
+              transition={{ duration: 0.2 }}
+              className="md:hidden absolute top-full left-0 w-full bg-white/95 dark:bg-[#0B0F0E]/95 backdrop-blur-xl border-b border-slate-200 dark:border-[#26332D] p-5 space-y-5 shadow-2xl z-50"
+            >
+              <div className="flex flex-col gap-1.5">
                 {navLinks.map((link) => (
-                  <a key={link.name} href={link.href} onClick={(e) => smoothScroll(e, link.id)} className="text-lg font-medium py-2 border-b border-[var(--border-subtle)] text-[var(--text-primary)]">
+                  <a 
+                    key={link.name} 
+                    href={link.href} 
+                    onClick={(e) => smoothScroll(e, link.id)} 
+                    className="text-sm font-semibold py-2 px-3 rounded-xl text-slate-800 dark:text-zinc-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                  >
                     {link.name}
                   </a>
                 ))}
               </div>
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2.5 pt-3 border-t border-slate-100 dark:border-[#26332D]">
                 {user ? (
                   <>
                     <Link href={`/dashboard/${user.role}`} onClick={() => setIsMenuOpen(false)}>
-                      <Button className="w-full justify-start gap-2 h-12 rounded-xl bg-[var(--brand-accent)] text-white">
-                        <LayoutDashboard size={18} /> Go to Dashboard
-                      </Button>
+                      <button className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm flex items-center justify-center gap-2">
+                        <LayoutDashboard size={16} /> Go to Dashboard
+                      </button>
                     </Link>
-                    <Button variant="outline" onClick={handleLogout} className="w-full justify-start gap-2 h-12 rounded-xl border-[var(--status-danger)]/20 text-[var(--status-danger)]">
-                      <LogOut size={18} /> Logout
-                    </Button>
+                    <button 
+                      onClick={handleLogout} 
+                      className="w-full h-11 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 font-semibold text-sm flex items-center justify-center gap-2"
+                    >
+                      <LogOut size={16} /> Logout
+                    </button>
                   </>
                 ) : (
                   <>
-                    <Link href="/login" onClick={() => setIsMenuOpen(false)}><Button variant="outline" className="w-full h-12 rounded-xl">Login</Button></Link>
-                    <Link href="/register" onClick={() => setIsMenuOpen(false)}><Button className="w-full h-12 rounded-xl bg-[var(--brand-accent)] text-white">Get Started</Button></Link>
+                    <Link href="/login" onClick={() => setIsMenuOpen(false)}>
+                      <button className="w-full h-11 rounded-xl border border-slate-200/90 dark:border-[#26332D] font-bold text-sm text-slate-800 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-[#151C19]">
+                        Login
+                      </button>
+                    </Link>
+                    <Link href="/register" onClick={() => setIsMenuOpen(false)}>
+                      <button className="w-full h-11 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-bold text-sm shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5">
+                        <span>Get Started</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    </Link>
                   </>
                 )}
               </div>
@@ -288,6 +379,7 @@ function LandingLayout({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </header>
       <main className="flex-1">{children}</main>
+      <ScrollToTop />
     </div>
   );
 }

@@ -30,18 +30,23 @@ export const SectionHeading = ({
   subtitle,
   centered = false,
   className,
+  icon,
 }: {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   centered?: boolean;
   className?: string;
+  icon?: React.ReactNode;
 }) => (
-  <div className={cn("mb-12 md:mb-16", centered && "text-center", className)}>
-    <h2 className="text-3xl md:text-5xl font-black tracking-tighter mb-4 text-foreground">
-      {title}
-    </h2>
+  <div className={cn("mb-6 md:mb-8", centered && "text-center", className)}>
+    <div className={cn("flex items-center gap-3 mb-2", centered && "justify-center")}>
+      {icon}
+      <h2 className="text-2xl md:text-4xl font-black tracking-tighter text-foreground">
+        {title}
+      </h2>
+    </div>
     {subtitle && (
-      <p className={cn("text-lg text-muted-foreground font-medium", centered && "max-w-2xl mx-auto")}>
+      <p className={cn("text-sm md:text-base text-muted-foreground font-medium", centered && "max-w-2xl mx-auto")}>
         {subtitle}
       </p>
     )}
@@ -292,8 +297,8 @@ PremiumInput.displayName = "PremiumInput";
 // 11. FloatingLabelInput
 export const FloatingLabelInput = forwardRef<
   HTMLInputElement,
-  React.ComponentProps<"input"> & { label: string }
->(({ className, label, value, onChange, ...props }, ref) => {
+  React.ComponentProps<"input"> & { label: string; icon?: React.ReactNode }
+>(({ className, label, value, onChange, icon, ...props }, ref) => {
   const [isFocused, setIsFocused] = useState(false);
   const [hasValue, setHasValue] = useState(false);
 
@@ -303,6 +308,11 @@ export const FloatingLabelInput = forwardRef<
 
   return (
     <div className="relative w-full">
+      {icon && (
+        <div className="absolute right-3.5 top-3.5 pointer-events-none text-[var(--text-muted)]">
+          {icon}
+        </div>
+      )}
       <input
         ref={ref}
         value={value}
@@ -314,6 +324,7 @@ export const FloatingLabelInput = forwardRef<
         onBlur={() => setIsFocused(false)}
         className={cn(
           "w-full h-12 pt-5 pb-1 px-4 rounded-xl bg-[var(--surface-primary)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)] transition-all duration-200 text-sm font-medium text-[var(--text-primary)]",
+          icon && "pr-10",
           className
         )}
         {...props}

@@ -2,8 +2,10 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { mealsTable, ngoRequestsTable } from "@workspace/db";
 import { eq, gte, and, desc } from "drizzle-orm";
+import { requireRole } from "../middlewares/auth";
 
 const router = Router();
+const requireOwner = requireRole("owner");
 
 function getTodayStart() {
   const d = new Date();
@@ -11,11 +13,8 @@ function getTodayStart() {
   return d;
 }
 
-router.get("/dashboard/owner-stats", async (req, res) => {
-  if (!req.session.userId) {
-    return res.status(401).json({ error: "Not authenticated" });
-  }
-  const ownerId = req.session.userId;
+router.get("/dashboard/owner-stats", requireOwner, async (req, res) => {
+  const ownerId = req.session.userId!;
   const todayStart = getTodayStart();
 
   const todayMeals = await db
@@ -31,11 +30,8 @@ router.get("/dashboard/owner-stats", async (req, res) => {
   return res.json({ totalMealsToday, predictedMeals, leftoverMeals, mealsServed });
 });
 
-router.get("/dashboard/green-score", async (req, res) => {
-  if (!req.session.userId) {
-    return res.status(401).json({ error: "Not authenticated" });
-  }
-  const ownerId = req.session.userId;
+router.get("/dashboard/green-score", requireOwner, async (req, res) => {
+  const ownerId = req.session.userId!;
 
   const allMeals = await db.select().from(mealsTable).where(eq(mealsTable.ownerId, ownerId));
 
@@ -76,11 +72,8 @@ router.get("/dashboard/green-score", async (req, res) => {
   });
 });
 
-router.get("/dashboard/daily-trends", async (req, res) => {
-  if (!req.session.userId) {
-    return res.status(401).json({ error: "Not authenticated" });
-  }
-  const ownerId = req.session.userId;
+router.get("/dashboard/daily-trends", requireOwner, async (req, res) => {
+  const ownerId = req.session.userId!;
 
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);

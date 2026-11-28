@@ -1,6 +1,9 @@
 import { gsap } from './gsap';
 
 export const initHeroAnimations = () => {
+  const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReducedMotion) return;
+
   const isMobile = window.innerWidth < 768;
   const tl = gsap.timeline({ 
     defaults: { 
@@ -35,11 +38,11 @@ export const initHeroAnimations = () => {
       opacity: 0,
       duration: 0.8,
     }, '-=0.4')
-    .from('.hero-3d', {
-      scale: 0.9,
+    .from('.hero-diagram', {
+      scale: 0.96,
       opacity: 0,
-      duration: 1,
-    }, '-=1');
+      duration: 0.9,
+    }, '-=0.6');
 
   // Floating animation - only on desktop or reduced intensity
   gsap.to('.floating-element', {
